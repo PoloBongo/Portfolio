@@ -1,13 +1,5 @@
 /* Kit « anime » de la refonte manga (Effects/anime) : image d'impact, onomatopées, coups de titre.
-   Les onomatopées sont en Dela Gothic One, réduite aux kana (src/fonts/dela-sfx.woff, 18 Ko). */
-@font-face {
-  font-family: "Dela SFX";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../fonts/dela-sfx.woff") format("woff");
-  unicode-range: U+3000-30FF, U+FF01, U+FF1F, U+2026, U+5B8C, U+7D9A, U+6B21, U+56DE, U+7AE0;
-}
+   Les onomatopées sont en Dela Gothic One, réduite aux kana (« Dela SFX », déclarée dans css/Polices.css). */
 
 /* ---------------------------------------------------------------- image d'impact */
 .ax-impact {

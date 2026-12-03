@@ -6,6 +6,8 @@
 // si bien que la couverture s'ouvrait sur un avatar encore en route. Ici, rien n'est exécuté ni affiché : les fichiers
 // se téléchargent et attendent que les composants les demandent (mêmes promesses, mêmes fichiers, aucun en double).
 
+import delaSfx from "./fonts/dela-sfx.woff";
+
 const ACCUEIL = /^\/(fr|en|es)?\/?$/;
 const AVATAR = ["arthur.vrm", "repos.json", "course.json", "marche.json"];
 
@@ -31,6 +33,13 @@ if (typeof window !== "undefined") {
 
     const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const carte = new URLSearchParams(window.location.search).has("carte");
+    // La police des kana (18 Ko) : les katakana de la couverture en ont besoin dès son premier rendu ; arrivée après,
+    // le navigateur les aurait d'abord dessinés avec une police japonaise du système, lourde à charger
+    if (ACCUEIL.test(window.location.pathname) && !carte) {
+      const l = document.createElement("link");
+      Object.assign(l, { rel: "preload", as: "font", type: "font/woff", href: delaSfx, crossOrigin: "anonymous" });
+      document.head.appendChild(l);
+    }
     if (ACCUEIL.test(window.location.pathname) && !reduit && !carte) {
       import("./Effects/manga/paper").catch(() => {});
       // L'avatar (le plus gros fichier) part une fois les modules arrivés : il ne leur prend pas la bande passante, et le
