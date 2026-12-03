@@ -11,8 +11,10 @@
 // cases retrouvent ensuite les shaders prêts. Posée plus tôt, la chauffe retardait l'affiche (LCP) ; avant le premier
 // affichage, elle retardait le FCP.
 // Mesuré (profil neuf, A/B en alternance) : PC, rideau 40 → 60 i/s (0 ms gelé contre ~0,3 s), entrée 504 → 19 ms
-// perdues, défilement 954 → 346 ms ; téléphone (émulé), entrée 1118 → 653 ms, défilement 3,2 → 2,3 s ; FCP, LCP et
-// ouverture inchangés. Le préchargeur gèle ~0,2 s de plus sur PC, presque immobile à ce moment-là.
+// perdues, défilement 954 → 346 ms ; téléphone (émulé), ouverture du rideau 11 → 26 i/s, défilement 2,6 → 2,3 s
+// perdues, entrée sans image de plus de 0,1 s quand l'avatar est prêt avant l'ouverture. FCP, LCP et instant
+// d'ouverture inchangés. Contrepartie : un arrêt de ~0,3 s (PC) à ~0,45 s (téléphone) vers 90 % du compteur, quand le
+// préchargeur ne bouge presque plus.
 import { introMode } from "./intro";
 
 // Chaque carré reproduit un TYPE de dessin du site, pas son apparence (couleurs du fond, opacité 1 %).
@@ -32,13 +34,23 @@ const MOTIFS = [
   "transform:skewX(-5deg);background:radial-gradient(#0b0b10,color-mix(in srgb,#0b0b10 35%,#0a0a0f) 38%,#0a0a0f 78%)",
   // coin arrondi + dégradé linéaire (entrée de la page)
   "border-radius:2px;background:linear-gradient(#0a0a0f,#0b0b10)",
+  // dégradés conique et radial dessinés penchés (traits de vitesse de la couverture et leur masque, qui vibrent en
+  // tournant : à l'ouverture du rideau sur téléphone) ; même façon de dessiner qu'un coin arrondi
+  "border-radius:2px;background:repeating-conic-gradient(#0a0a0f 0 10deg,#0b0b10 10deg 20deg,#0a0a10 20deg 30deg,#0b0a0f 30deg 40deg)",
+  "border-radius:2px;background:radial-gradient(#0a0a0f,#0b0b10)",
   // ombre portée floue d'un calque à part (page tournée)
   "will-change:transform;background:#0b0b10;filter:drop-shadow(16px 22px 14px rgba(0,0,0,.4))",
 ];
+// un pixel PNG opaque, de la couleur du fond (69 octets, sans requête)
+const PIXEL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mPg5hYAAABLACcdmM36AAAAAElFTkSuQmCC";
 const HTML =
   MOTIFS.map((m) => `<i style="${CARRE}${m}"></i>`).join("") +
   // coin arrondi rogné par un parent arrondi (entrée de la page)
-  `<b style="${CARRE}overflow:hidden;border-radius:3px"><i style="${CARRE}border-radius:2px;background:#0b0b10;margin:-1px"></i></b>`;
+  `<b style="${CARRE}overflow:hidden;border-radius:3px"><i style="${CARRE}border-radius:2px;background:#0b0b10;margin:-1px"></i></b>` +
+  // image passée par deux filtres de couleur (couverture, étape « trame » : l'avatar en gris contrasté, ~2 s après
+  // l'ouverture sur PC)
+  `<img alt="" src="${PIXEL}" style="${CARRE}filter:grayscale(1) contrast(1.5)">`;
 const BOITE =
   "position:fixed;left:0;top:0;display:flex;flex-wrap:wrap;width:120px;opacity:.01;pointer-events:none;z-index:2147483647";
 
@@ -103,9 +115,14 @@ function afficheDessinee() {
 
 // Lance la chauffe : attend que l'affiche soit dessinée, pose les carrés, les laisse dessiner (trois images : une image
 // ne peut être validée tant que la précédente n'est pas dessinée, compilations comprises), puis les retire.
-// Rend `attendre()`, pour la pause à 90 % du préchargeur : la promesse de la chauffe si elle a commencé ; sinon (affiche
-// encore en route) la chauffe est abandonnée et rien n'est attendu : le rideau ne s'ouvre jamais plus tard pour elle
-// que le temps d'une chauffe déjà commencée (rien de gagné, rien de perdu).
+// Rend `attendre()`, appelé par la pause à 90 % du préchargeur une fois le chargement terminé :
+// - chauffe commencée : sa promesse (le rideau ne s'ouvre jamais plus tard pour elle que le temps d'une chauffe déjà
+//   commencée) ;
+// - pas encore commencée, mais l'affiche chargée (préchargée dès le HTML, elle l'est presque toujours) : la chauffe part
+//   tout de suite, sans être attendue. C'est le cas du téléphone, où l'affiche n'est signalée dessinée qu'au moment de la
+//   pause : ses compilations tombent pendant la fin du compteur (90 → 100 %), bien avant que les volets ne bougent
+//   (0,77 + 0,25 s plus tard). Abandonnée, elle laissait ces compilations tomber en pleine ouverture du rideau ;
+// - affiche encore en route (réseau lent) : la chauffe est abandonnée, rien n'est attendu.
 export function chauffer() {
   let lancee = false;
   let abandon = false;
@@ -113,14 +130,20 @@ export function chauffer() {
   const fin = new Promise((ok) => {
     finir = ok;
   });
-  afficheDessinee().then(() => {
-    if (abandon) return;
+  const lancer = () => {
+    if (lancee || abandon) return;
     lancee = true;
     poser().then(finir);
-  });
+  };
+  afficheDessinee().then(lancer);
   return {
     attendre() {
       if (lancee) return fin;
+      const affiche = document.querySelector("img.mg-poster");
+      if (affiche && affiche.complete && affiche.naturalWidth > 0) {
+        lancer();
+        return null;
+      }
       abandon = true;
       finie = true;
       finir();

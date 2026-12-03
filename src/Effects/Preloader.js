@@ -198,16 +198,19 @@ export default function Preloader() {
       });
 
       // Chauffe des shaders (voir chauffe.js), à la première visite de l'accueil dans Chromium : quand le préchargeur ne
-      // bouge presque plus (compteur vers 90 %, dernier mot posé), 0,3 s avant la pause ; la pause attend la fin d'une
-      // chauffe commencée (et abandonne une chauffe qui n'a pas pu commencer)
+      // bouge presque plus (compteur vers 90 %, dernier mot posé), 0,3 s avant la pause, une fois l'affiche dessinée
       let chauffe = null;
       if (chauffeUtile) tl.add(() => (chauffe = chauffer()), hold - 0.3);
 
-      // Pause à 90 % tant que le chargement n'est pas terminé
+      // Pause à 90 % tant que le chargement n'est pas terminé. Le chargement fini, la chauffe (voir chauffer() dans
+      // chauffe.js) : attendue si elle a commencé ; lancée sans être attendue si l'affiche est chargée mais pas encore
+      // signalée dessinée (téléphone) ; abandonnée sinon.
       tl.addLabel("hold", hold).add(() => {
         if (!needsWait) return;
         tl.pause();
-        Promise.all([whenAssetsReady(), chauffe && chauffe.attendre()]).then(() => tl.play());
+        whenAssetsReady()
+          .then(() => chauffe && chauffe.attendre())
+          .then(() => tl.play());
       }, "hold");
 
       tl.to(counter, { value: 100, duration: 0.45, ease: "power2.out", onUpdate: paint }, "hold+=0.02");
