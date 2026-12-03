@@ -11,6 +11,11 @@
         background: #0a0a0f;
       }
     </style>
+    <!-- Accueil : l'affiche de la couverture (l'image LCP, 38 Ko) part dès le HTML, au lieu d'attendre que React dessine
+         la couverture (~1 à 1,6 s plus tard sur téléphone). -->
+    <script>
+      !function(d,l){if(/^\/(fr|en|es)?\/?$/.test(l.pathname)&&!/[?&]carte\b/.test(l.search)){var p=d.createElement("link");p.rel="preload";p.as="image";p.href="%PUBLIC_URL%/avatar/affiche.webp";d.head.appendChild(p)}}(document,location);
+    </script>
     <meta
       name="description"
       content="Portfolio d'Arthur BRU, développeur web & IA"
@@ -91,9 +96,10 @@
     -->
     <!-- Google tag (gtag.js) : la file de commandes est prête tout de suite (rien n'est perdu), le script arrive une fois
          la page chargée et l'intro de la première visite finie (préchargeur, arrivée de l'avatar), à un moment calme :
-         pas de défilement depuis 1 s et le navigateur libre ; au plus 15 s après le chargement. Chargé d'entrée, il
-         coûtait jusqu'à ~0,35 s de processeur sur téléphone pendant le préchargeur et l'arrivée de l'avatar ; chargé
-         « dès que libre », il tombait en plein premier défilement (deux images de ~0,2 s sur téléphone). -->
+         pas de défilement depuis 1 s et le navigateur libre. Après 15 s, une pause de 0,3 s suffit ; à 45 s, il part
+         quoi qu'il arrive. Chargé d'entrée, il coûtait jusqu'à ~0,35 s de processeur sur téléphone pendant le préchargeur
+         et l'arrivée de l'avatar ; chargé « dès que libre », il tombait en plein premier défilement (deux images de
+         ~0,2 s sur téléphone) ; forcé à 15 s, il y tombait encore pour qui défile longtemps sans s'arrêter. -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -101,19 +107,19 @@
 
       gtag('config', 'G-MFS48HCJ4F');
       (function(w,d){
-          var fait=false,defile=0;
+          var fait=false,defile=0,t0=Date.now();
           var go=function(){if(fait)return;fait=true;var s=d.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=G-MFS48HCJ4F";d.head.appendChild(s);};
           w.addEventListener("scroll",function(){defile=Date.now();},{passive:true});
-          var bouge=function(){return Date.now()-defile<1000;};
+          var bouge=function(){var a=Date.now()-t0;return a<45000&&Date.now()-defile<(a<15000?1000:300);};
           var libre=function(){
               if(fait)return;
-              if(bouge()){setTimeout(libre,600);return;}
+              if(bouge()){setTimeout(libre,200);return;}
               if(!w.requestIdleCallback){go();return;}
-              w.requestIdleCallback(function(){if(bouge())setTimeout(libre,600);else go();},{timeout:2000});
+              w.requestIdleCallback(function(){if(bouge())setTimeout(libre,200);else go();},{timeout:2000});
           };
           var apresIntro=function(){
               var h=d.documentElement;
-              setTimeout(go,15000);
+              setTimeout(libre,15000);
               if(!h.classList.contains("is-intro")){libre();return;}
               var mo=new MutationObserver(function(){if(!h.classList.contains("is-intro")){mo.disconnect();setTimeout(libre,4000);}});
               mo.observe(h,{attributes:true,attributeFilter:["class"]});

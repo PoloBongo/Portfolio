@@ -1,4 +1,5 @@
 import { onReady, whenReady } from "../motion";
+import { chauffeFinie } from "../chauffe";
 import { impact } from "./impact";
 import { startTilt } from "./tilt";
 import { verifierMini } from "./mini";
@@ -116,7 +117,8 @@ const verifierEmblemes = () => {
       if (lance || emblemes !== moi) return;
       suite = avant && t - avant < 24 ? suite + 1 : 0;
       avant = t;
-      const derriereLeRideau = document.documentElement.classList.contains("is-intro");
+      // derrière le rideau : une fois la chauffe des shaders passée (voir chauffe.js)
+      const derriereLeRideau = document.documentElement.classList.contains("is-intro") && chauffeFinie();
       const pageCalme = ouverte > 0 && t - ouverte > 3500 && t - dernierDefilement > 400;
       if (suite >= 8 && couverturePrete() && (derriereLeRideau || pageCalme)) lancer();
       else image = requestAnimationFrame(guetter);
