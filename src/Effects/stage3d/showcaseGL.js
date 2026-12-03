@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { ClipTexture, setClipNow } from "./clipTexture";
+import { preparerGPU, verifierShaders } from "./gpu";
 
 // Showcase des pages de catégorie en WebGL : un plan plein cadre qui montre le projet courant, et quatre façons de
 // passer au suivant, tirées au hasard à chaque changement. Tout est piloté par la position de défilement `pos`
@@ -135,6 +136,7 @@ export function createShowcaseGL({ canvas, items, getPos }) {
     return null;
   }
   renderer.setClearColor(0x08080c, 1);
+  renderer.debug.checkShaderErrors = verifierShaders;
   const n = items.length;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 50);
@@ -258,6 +260,8 @@ export function createShowcaseGL({ canvas, items, getPos }) {
   let time = 0;
   let raf = 0;
   let running = true;
+  let pret = false; // shaders des quatre transitions compilés (voir preparerGPU, plus bas)
+  let fini = false;
   let activeVideo = "";
   let armed = false;
 
@@ -274,7 +278,7 @@ export function createShowcaseGL({ canvas, items, getPos }) {
 
   const frame = (now) => {
     raf = requestAnimationFrame(frame);
-    if (!running) return;
+    if (!running || !pret) return;
     setClipNow(now);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -408,10 +412,19 @@ export function createShowcaseGL({ canvas, items, getPos }) {
     pointer.ty = ((event.clientY - r.top) / r.height) * 2 - 1;
   };
   host.addEventListener("pointermove", onMove);
+  // Les shaders des quatre transitions compilés hors du fil principal AVANT la première image : avant, celui du plan se
+  // compilait d'un coup à la première image, et ceux des éclats et de l'élastique au premier passage d'un projet au
+  // suivant qui les tirait, en plein défilement
+  preparerGPU(renderer, scene, camera).then(() => {
+    if (fini) return;
+    pret = true;
+    last = performance.now();
+  });
   raf = requestAnimationFrame(frame);
 
   return {
     dispose() {
+      fini = true;
       cancelAnimationFrame(raf);
       visibility.disconnect();
       resizeObserver.disconnect();
