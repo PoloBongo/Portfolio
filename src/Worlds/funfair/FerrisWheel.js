@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from "react";
 // obligeait webpack à garder TOUT three.js dans le site, même ce qui ne sert jamais
 import * as THREE from "three";
 import { prefersReducedMotion, hasFinePointer } from "../../Effects/motion";
+import { preparerGPU, preparerPMREM, sommetsEnFlottants, verifierShaders } from "../../Effects/stage3d/gpu";
 import "../shared/videoHero.css";
 import "./ferris-wheel.css";
 
@@ -58,13 +59,16 @@ export default function FerrisWheel({ id = "funfair", palette, title, tagline, c
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.05;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.debug.checkShaderErrors = verifierShaders;
       host.appendChild(renderer.domElement);
       renderer.domElement.setAttribute("aria-hidden", "true");
 
       const scene = new THREE.Scene();
       const pmrem = new THREE.PMREMGenerator(renderer);
-      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      scene.environmentIntensity = 0.55;
+      // Reflets (environnement d'une pièce éclairée) : calculés une fois que leurs shaders sont compilés, sans figer la
+      // page, pendant le téléchargement des modèles (voir preparerPMREM)
+      const piece = new RoomEnvironment();
+      const pmremPret = preparerPMREM(renderer, pmrem, piece);
       const key = new THREE.DirectionalLight(0xffd9a8, 1.6);
       key.position.set(30, 40, 30);
       scene.add(key);
@@ -95,11 +99,19 @@ export default function FerrisWheel({ id = "funfair", palette, title, tagline, c
       scene.add(shadow);
 
       const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-      const [wheelGltf, cabinGltf] = await Promise.all([loader.loadAsync(`${BASE}/wheel.glb`), loader.loadAsync(`${BASE}/cabin.glb`)]);
+      const [wheelGltf, cabinGltf] = await Promise.all([loader.loadAsync(`${BASE}/wheel.glb`), loader.loadAsync(`${BASE}/cabin.glb`), pmremPret]);
       if (disposed) {
+        pmrem.dispose();
         renderer.dispose();
         return;
       }
+      scene.environment = pmrem.fromScene(piece, 0.04).texture;
+      scene.environmentIntensity = 0.55;
+      if (piece.dispose) piece.dispose();
+      // Sommets compressés (KHR_mesh_quantization) en nombres flottants, avant la préparation des shaders (voir
+      // sommetsEnFlottants)
+      sommetsEnFlottants(wheelGltf.scene);
+      sommetsEnFlottants(cabinGltf.scene);
 
       // la roue : le portique (« frame ») reste fixe ; la structure (« wheel ») et l'étoile (« star ») ont leur origine au moyeu
       // et tournent autour de l'axe Z
@@ -131,6 +143,16 @@ export default function FerrisWheel({ id = "funfair", palette, title, tagline, c
       }
       cabins.instanceColor.needsUpdate = true;
       scene.add(cabins);
+
+      // Shaders compilés hors du fil principal et textures envoyées par tranches AVANT la première image : à la première
+      // visite, elle compilait tout d'un coup et figeait la page
+      await preparerGPU(renderer, scene, cam);
+      if (disposed) {
+        scene.environment.dispose();
+        pmrem.dispose();
+        renderer.dispose();
+        return;
+      }
 
       const m4 = new THREE.Matrix4();
       const place = (angle) => {

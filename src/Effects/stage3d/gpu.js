@@ -8,7 +8,7 @@
 // promesse se résout, la première image de la scène ne compile et ne téléverse plus rien.
 //
 // Sans l'extension (vieux navigateurs), three.js compile comme avant : rien ne change pour eux.
-import { BufferAttribute, Matrix4, Sphere } from "three";
+import { BufferAttribute, Matrix4, Mesh, OrthographicCamera, PerspectiveCamera, Sphere } from "three";
 
 const texturesDe = (materiau, liste) => {
   Object.values(materiau).forEach((v) => {
@@ -102,6 +102,40 @@ export function sommetsEnFlottants(objet) {
       g.morphAttributes[nom] = g.morphAttributes[nom].map(flottant);
     });
   });
+}
+
+/**
+ * Prépare le calcul d'un environnement de reflets (PMREMGenerator.fromScene) pour qu'il ne fige pas la page : ses
+ * shaders (scène éclairée de la pièce, filtres GGX et flou) se compilent d'ordinaire à leur premier usage, de façon
+ * synchrone (mesuré sur la page Funfair : ~0,6 s de fil principal bloqué et ~0,45 s d'affichage figé). Ils sont ici
+ * compilés à l'avance par compileAsync, dans l'état exact de leur rendu (cible flottante 16 bits, espace linéaire, sans
+ * tonalité) : fromScene, appelé ensuite avec la même taille, les trouve prêts (mêmes matériaux, mêmes programmes).
+ * S'appuie sur des champs internes du générateur (three.js r186) : s'ils changent, rien n'est préparé et fromScene
+ * fait son calcul d'origine.
+ */
+export async function preparerPMREM(renderer, pmrem, scene, { size = 256, near = 0.1, far = 100 } = {}) {
+  if (typeof pmrem._setSize !== "function" || typeof pmrem._allocateTargets !== "function") return;
+  const avant = renderer.getRenderTarget();
+  let cible = null;
+  try {
+    pmrem._setSize(size);
+    cible = pmrem._allocateTargets();
+    const filtres = [pmrem._blurMaterial, pmrem._ggxMaterial].filter(Boolean);
+    const plan = pmrem._lodMeshes && pmrem._lodMeshes[0] ? pmrem._lodMeshes[0].geometry : null;
+    if (!plan) return;
+    // compileAsync lance les compilations tout de suite, avec la cible de rendu en place, puis attend sans bloquer
+    renderer.setRenderTarget(cible);
+    const attentes = [
+      ...filtres.map((m) => renderer.compileAsync(new Mesh(plan, m), new OrthographicCamera())),
+      renderer.compileAsync(scene, new PerspectiveCamera(90, 1, near, far)),
+    ];
+    renderer.setRenderTarget(avant);
+    await Promise.all(attentes);
+  } catch (e) {
+    renderer.setRenderTarget(avant);
+  } finally {
+    if (cible) cible.dispose();
+  }
 }
 
 // Les messages d'erreur de compilation (getProgramInfoLog, getShaderInfoLog : des allers-retours synchrones avec le
