@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { subscribePerf } from "../perf";
 import { createInkfield } from "./inkfield";
+import { preparerGPU, verifierShaders } from "./gpu";
 
 // Scène 3D persistante du site (un seul canvas, jamais recréé pendant la navigation), derrière le contenu :
 // un fond de courbes de niveau (isolignes) teinté par la page ou le monde, sur toutes les pages. Les objets 3D de
@@ -27,6 +28,7 @@ export async function createScene({ host, onFrame, reduced = false }) {
     return null;
   }
   renderer.setClearColor(0x000000, 0);
+  renderer.debug.checkShaderErrors = verifierShaders;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
@@ -34,6 +36,8 @@ export async function createScene({ host, onFrame, reduced = false }) {
 
   const iso = createInkfield();
   scene.add(iso.mesh);
+  // Le shader du fond se compile hors du fil principal (le préchargeur attend cette promesse sans se figer)
+  await preparerGPU(renderer, scene, camera);
 
   // ---------- Dimensions ----------
   const maxDpr = coarse ? 1.5 : 2;

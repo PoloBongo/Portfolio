@@ -4,6 +4,7 @@
 // Au repos, ils flottent dans le haut de leur case ; au survol de la porte, l'emblème sort de la case vers le lecteur
 // en faisant un tour ; quand la porte s'ouvre (clic), il fonce vers l'écran.
 import * as THREE from "three";
+import { preparerGPU, verifierShaders } from "../stage3d/gpu";
 
 const ENCRE = 0x101014;
 const COULEURS = { web: 0xd9ff4a, ai: 0x63e6be, game: 0xff5fa8 };
@@ -29,6 +30,7 @@ export function creerEmblemes(liste) {
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.debug.checkShaderErrors = verifierShaders;
   const canvas = renderer.domElement;
   canvas.className = "ax-emblemes";
   canvas.setAttribute("aria-hidden", "true");
@@ -211,8 +213,11 @@ export function creerEmblemes(liste) {
     });
   };
   placer();
-  // Les shaders sont compilés tout de suite, avant que les portes soient à l'écran (sinon une image saute à l'arrivée)
-  renderer.compile(scene, cam);
+  // Les shaders sont compilés tout de suite, avant que les portes soient à l'écran (sinon une image saute à l'arrivée),
+  // et hors du fil principal (KHR_parallel_shader_compile) : à la première visite, leur compilation figeait la page
+  // ~0,5 s au moment où le préchargeur s'ouvre. Rien n'est dessiné avant qu'ils soient prêts.
+  let pret = false;
+  let fini = false;
   const ro = new ResizeObserver(placer);
   ro.observe(liste);
 
@@ -222,6 +227,7 @@ export function creerEmblemes(liste) {
   let temps = 0;
   const image = (maintenant) => {
     raf = 0;
+    if (!pret) return;
     const dt = Math.min(0.05, (maintenant - avant) / 1000);
     avant = maintenant;
     temps += dt;
@@ -259,8 +265,17 @@ export function creerEmblemes(liste) {
     }
   });
   io.observe(liste);
+  preparerGPU(renderer, scene, cam).then(() => {
+    if (fini) return;
+    pret = true;
+    if (vu && !raf) {
+      avant = performance.now();
+      raf = requestAnimationFrame(image);
+    }
+  });
 
   return () => {
+    fini = true;
     io.disconnect();
     ro.disconnect();
     if (raf) cancelAnimationFrame(raf);

@@ -81,6 +81,16 @@ export default function Featured() {
     let observer = null;
     let current = -1;
     const vids = videos.current;
+    // La section est-elle à l'écran ? Hors écran, aucune boucle ne joue (avant, la dernière jouait encore tout en bas
+    // de la page : son décodage coûtait des images au défilement des sections suivantes)
+    let visible = false;
+
+    const jouer = (k) => {
+      const video = vids[k];
+      if (!video || !clipsOk || !visible) return;
+      if (!video.src) video.src = clipSrc(works[k].id);
+      video.play().catch(() => {});
+    };
 
     // Une seule boucle joue à la fois ; elle ne se charge qu'à son tour
     const activate = (i) => {
@@ -89,12 +99,17 @@ export default function Featured() {
       setIndex(i);
       vids.forEach((video, k) => {
         if (!video) return;
-        if (k === i && clipsOk) {
-          if (!video.src) video.src = clipSrc(works[k].id);
-          video.play().catch(() => {});
-        } else video.pause();
+        if (k === i) jouer(k);
+        else video.pause();
       });
     };
+
+    const vue = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) jouer(current);
+      else vids.forEach((video) => video && video.pause());
+    });
+    vue.observe(section);
 
     const clear = () => {
       if (trigger) trigger.kill();
@@ -138,6 +153,7 @@ export default function Featured() {
     wide.addEventListener("change", layout);
     return () => {
       wide.removeEventListener("change", layout);
+      vue.disconnect();
       clear();
       vids.forEach((video) => video && video.pause());
     };

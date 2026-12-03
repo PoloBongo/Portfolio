@@ -89,14 +89,37 @@
       To begin the development, run `npm start` or `yarn start`.
       To create a production bundle, use `npm run build` or `yarn build`.
     -->
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MFS48HCJ4F"></script>
+    <!-- Google tag (gtag.js) : la file de commandes est prête tout de suite (rien n'est perdu), le script arrive une fois
+         la page chargée et l'intro de la première visite finie (préchargeur, arrivée de l'avatar), à un moment calme :
+         pas de défilement depuis 1 s et le navigateur libre ; au plus 15 s après le chargement. Chargé d'entrée, il
+         coûtait jusqu'à ~0,35 s de processeur sur téléphone pendant le préchargeur et l'arrivée de l'avatar ; chargé
+         « dès que libre », il tombait en plein premier défilement (deux images de ~0,2 s sur téléphone). -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
 
       gtag('config', 'G-MFS48HCJ4F');
+      (function(w,d){
+          var fait=false,defile=0;
+          var go=function(){if(fait)return;fait=true;var s=d.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=G-MFS48HCJ4F";d.head.appendChild(s);};
+          w.addEventListener("scroll",function(){defile=Date.now();},{passive:true});
+          var bouge=function(){return Date.now()-defile<1000;};
+          var libre=function(){
+              if(fait)return;
+              if(bouge()){setTimeout(libre,600);return;}
+              if(!w.requestIdleCallback){go();return;}
+              w.requestIdleCallback(function(){if(bouge())setTimeout(libre,600);else go();},{timeout:2000});
+          };
+          var apresIntro=function(){
+              var h=d.documentElement;
+              setTimeout(go,15000);
+              if(!h.classList.contains("is-intro")){libre();return;}
+              var mo=new MutationObserver(function(){if(!h.classList.contains("is-intro")){mo.disconnect();setTimeout(libre,4000);}});
+              mo.observe(h,{attributes:true,attributeFilter:["class"]});
+          };
+          if(d.readyState==="complete")apresIntro();else w.addEventListener("load",apresIntro);
+      })(window,document);
     </script>
     <!-- Microsoft Clarity : chargé une fois la page affichée, quand le navigateur est libre (au plus 3 s après).
          Jamais sur téléphone ni tablette tactile : il y coûtait ~1 s de processeur par défilement de 6 s. -->

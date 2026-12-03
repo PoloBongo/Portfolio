@@ -70,7 +70,11 @@ export default function VideoHero({
       uVel: { value: 0 },
       uM: { value: new THREE.Vector2(0.5, 0.5) },
       uRes: { value: new THREE.Vector2(1, 1) },
-      ...(makeUniforms ? makeUniforms(THREE) : {}),
+      // Les classes dont les mondes ont besoin, nommées une à une : passer tout l'espace de noms « THREE » en valeur
+      // obligeait webpack à garder TOUT three.js dans le site (jusque sur l'accueil), même ce qui ne sert jamais
+      ...(makeUniforms
+        ? makeUniforms({ Vector3: THREE.Vector3, CanvasTexture: THREE.CanvasTexture, NoColorSpace: THREE.NoColorSpace, LinearFilter: THREE.LinearFilter })
+        : {}),
     };
     const material = new THREE.ShaderMaterial({
       uniforms,

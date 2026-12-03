@@ -1,0 +1,177 @@
+// Prépare une scène three.js pour la carte graphique SANS figer la page.
+//
+// À la première visite, le navigateur n'a encore aucun shader en cache : la première image d'une scène les compile, et
+// three.js attend la fin de cette compilation sur le fil principal (mesuré : ~1,4 s de page figée pour l'avatar, autant
+// sur téléphone, au moment où la couverture s'ouvre). Ici, la compilation est lancée sans attendre, et l'on vient voir
+// toutes les 10 ms si elle est finie (extension KHR_parallel_shader_compile : elle se fait dans le processus graphique,
+// la page reste fluide). En même temps, les textures sont envoyées à la carte graphique, par petites tranches. Quand la
+// promesse se résout, la première image de la scène ne compile et ne téléverse plus rien.
+//
+// Sans l'extension (vieux navigateurs), three.js compile comme avant : rien ne change pour eux.
+import { Matrix4, Sphere } from "three";
+
+const texturesDe = (materiau, liste) => {
+  Object.values(materiau).forEach((v) => {
+    if (v && v.isTexture) liste.add(v);
+  });
+  // Matériaux à uniformes (MToon de l'avatar, ShaderMaterial) : leurs textures sont dans les uniformes
+  if (materiau.uniforms) {
+    Object.values(materiau.uniforms).forEach((u) => {
+      if (u && u.value && u.value.isTexture) liste.add(u.value);
+    });
+  }
+};
+
+/**
+ * @param renderer le WebGLRenderer qui dessinera l'objet
+ * @param objet la scène ou l'objet à préparer (pas forcément encore dans la scène)
+ * @param camera la caméra du rendu
+ * @param scene la scène où l'objet sera dessiné (ses lumières font partie de la clé des shaders) ; par défaut l'objet
+ */
+export function preparerGPU(renderer, objet, camera, scene = null) {
+  const compilation = renderer.compileAsync(objet, camera, scene || objet);
+  // Pendant que les shaders compilent, les textures partent, par tranches de 8 ms de travail : entre deux tranches, le
+  // navigateur reprend la main (images, évènements). Une texture par image d'animation, c'était 25 images d'attente
+  // pour l'avatar, plus de 2 s sur un téléphone qui charge encore la page.
+  const envoi = new Promise((fini) => {
+    const textures = new Set();
+    objet.traverse((o) => {
+      if (!o.material) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => texturesDe(m, textures));
+    });
+    const liste = [...textures];
+    let i = 0;
+    const tranche = () => {
+      const debut = performance.now();
+      while (i < liste.length) {
+        renderer.initTexture(liste[i]);
+        i += 1;
+        if (performance.now() - debut > 8) break;
+      }
+      if (i >= liste.length) fini();
+      else setTimeout(tranche, 0);
+    };
+    tranche();
+  });
+  return Promise.all([compilation, envoi]);
+}
+
+// Les messages d'erreur de compilation (getProgramInfoLog, getShaderInfoLog : des allers-retours synchrones avec le
+// processus graphique à la première image de chaque shader) ne servent qu'en développement
+export const verifierShaders = process.env.NODE_ENV !== "production";
+
+/**
+ * Sphère englobante d'un maillage à squelette (SkinnedMesh), calculée comme SkinnedMesh.computeBoundingSphere de
+ * three.js r186, opération par opération et dans le même ordre (résultat identique au bit près), mais ~3 à 4 fois plus vite.
+ *
+ * three.js la calcule une seule fois, à la première image où le maillage est dessiné, pour trier les objets avant de
+ * les dessiner : pour chaque sommet, il recalcule la position déformée par les os, et refait pour CHAQUE sommet le
+ * produit des deux matrices de chaque os. Pour l'avatar (des dizaines de milliers de sommets), mesuré : ~0,5 s d'image
+ * figée sur téléphone au moment où l'avatar apparaît. Ici ce produit est fait une fois par os.
+ *
+ * À appeler juste avant le rendu où three.js l'aurait calculée, après scene.updateMatrixWorld() (ce que fait le rendu) :
+ * mêmes matrices, donc même sphère, même tri, même image.
+ */
+export function calculerSphereSquelette(mesh) {
+  const geo = mesh.geometry;
+  const position = geo.attributes.position;
+  const skinIndex = geo.attributes.skinIndex;
+  const skinWeight = geo.attributes.skinWeight;
+  const morphPosition = geo.morphAttributes.position;
+  const relatif = geo.morphTargetsRelative;
+  const influences = mesh.morphTargetInfluences;
+  const os = mesh.skeleton.bones;
+  const inverses = mesh.skeleton.boneInverses;
+  // produit matrixWorld de l'os × son inverse de liaison : calculé à la demande, une fois par os
+  const produits = new Array(os.length);
+  const produit = (b) => {
+    if (!produits[b]) produits[b] = new Matrix4().multiplyMatrices(os[b].matrixWorld, inverses[b]).elements;
+    return produits[b];
+  };
+  const bm = mesh.bindMatrix.elements;
+  const bi = mesh.bindMatrixInverse.elements;
+  if (mesh.boundingSphere === null) mesh.boundingSphere = new Sphere();
+  const sphere = mesh.boundingSphere;
+  sphere.makeEmpty();
+  const c = sphere.center;
+  let rayon = sphere.radius;
+  const n = position.count;
+  for (let i = 0; i < n; i += 1) {
+    // Mesh.getVertexPosition : position, puis cibles de morphose
+    let x = position.getX(i);
+    let y = position.getY(i);
+    let z = position.getZ(i);
+    if (morphPosition && influences) {
+      let mx = 0;
+      let my = 0;
+      let mz = 0;
+      for (let k = 0, kl = morphPosition.length; k < kl; k += 1) {
+        const influence = influences[k];
+        if (influence === 0) continue;
+        const m = morphPosition[k];
+        let tx = m.getX(i);
+        let ty = m.getY(i);
+        let tz = m.getZ(i);
+        if (!relatif) {
+          tx -= x;
+          ty -= y;
+          tz -= z;
+        }
+        mx += tx * influence;
+        my += ty * influence;
+        mz += tz * influence;
+      }
+      x += mx;
+      y += my;
+      z += mz;
+    }
+    // SkinnedMesh.applyBoneTransform (cible Vector3) : _baseVector = (x, y, z, 1) × bindMatrix (Vector4.applyMatrix4)
+    const w0 = 1;
+    const bx = bm[0] * x + bm[4] * y + bm[8] * z + bm[12] * w0;
+    const by = bm[1] * x + bm[5] * y + bm[9] * z + bm[13] * w0;
+    const bz = bm[2] * x + bm[6] * y + bm[10] * z + bm[14] * w0;
+    const bw = bm[3] * x + bm[7] * y + bm[11] * z + bm[15] * w0;
+    let px = 0;
+    let py = 0;
+    let pz = 0;
+    for (let k = 0; k < 4; k += 1) {
+      const poids = k === 0 ? skinWeight.getX(i) : k === 1 ? skinWeight.getY(i) : k === 2 ? skinWeight.getZ(i) : skinWeight.getW(i);
+      if (poids !== 0) {
+        const b = k === 0 ? skinIndex.getX(i) : k === 1 ? skinIndex.getY(i) : k === 2 ? skinIndex.getZ(i) : skinIndex.getW(i);
+        const e = produit(b);
+        // _vector4.copy(_baseVector).applyMatrix4(_matrix4), puis target.addScaledVector(_vector4, poids)
+        px += (e[0] * bx + e[4] * by + e[8] * bz + e[12] * bw) * poids;
+        py += (e[1] * bx + e[5] * by + e[9] * bz + e[13] * bw) * poids;
+        pz += (e[2] * bx + e[6] * by + e[10] * bz + e[14] * bw) * poids;
+      }
+    }
+    // target.applyMatrix4(bindMatrixInverse) (Vector3.applyMatrix4, avec sa division perspective)
+    const w = 1 / (bi[3] * px + bi[7] * py + bi[11] * pz + bi[15]);
+    const vx = (bi[0] * px + bi[4] * py + bi[8] * pz + bi[12]) * w;
+    const vy = (bi[1] * px + bi[5] * py + bi[9] * pz + bi[13]) * w;
+    const vz = (bi[2] * px + bi[6] * py + bi[10] * pz + bi[14]) * w;
+    // Sphere.expandByPoint
+    if (rayon < 0) {
+      c.x = vx;
+      c.y = vy;
+      c.z = vz;
+      rayon = 0;
+    } else {
+      const dx = vx - c.x;
+      const dy = vy - c.y;
+      const dz = vz - c.z;
+      const l2 = dx * dx + dy * dy + dz * dz;
+      if (l2 > rayon * rayon) {
+        const l = Math.sqrt(l2);
+        const delta = (l - rayon) * 0.5;
+        const f = delta / l;
+        c.x += dx * f;
+        c.y += dy * f;
+        c.z += dz * f;
+        rayon += delta;
+      }
+    }
+  }
+  sphere.radius = rayon;
+  return sphere;
+}

@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ScrollTrigger, onReady, prefersReducedMotion } from "../Effects/motion";
 import { TLink } from "../Effects/PageTransition";
+import { prechargerAvatar } from "../precharge";
 import "@fontsource/dela-gothic-one/latin-400.css";
 import "../css/Manga.css";
 
@@ -46,15 +47,9 @@ export default function Manga() {
   tRef.current = t;
 
   useEffect(() => {
-    // L'avatar et ses animations se téléchargent tout de suite, en parallèle du module de la couverture (sinon en série)
-    if (!prefersReducedMotion() && !document.querySelector("link[data-avatar]")) {
-      ["arthur.vrm", "repos.json", "course.json", "marche.json"].forEach((f) => {
-        const l = document.createElement("link");
-        Object.assign(l, { rel: "preload", as: "fetch", href: `${process.env.PUBLIC_URL || ""}/avatar/${f}`, crossOrigin: "anonymous" });
-        l.dataset.avatar = "";
-        document.head.appendChild(l);
-      });
-    }
+    // L'avatar et ses animations se téléchargent tout de suite, en parallèle du module de la couverture (sinon en série).
+    // À l'arrivée directe sur l'accueil, c'est déjà fait (src/precharge.js, dès le démarrage) : rien n'est demandé deux fois.
+    if (!prefersReducedMotion()) prechargerAvatar();
     const root = rootRef.current;
     const cover = coverRef.current;
     const host = hostRef.current;

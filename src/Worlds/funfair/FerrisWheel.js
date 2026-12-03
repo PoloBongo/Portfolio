@@ -1,4 +1,7 @@
 import React, { useEffect, useRef } from "react";
+// three est importé normalement (il est déjà chargé par le fond de toutes les pages) : un import("three") dynamique
+// obligeait webpack à garder TOUT three.js dans le site, même ce qui ne sert jamais
+import * as THREE from "three";
 import { prefersReducedMotion, hasFinePointer } from "../../Effects/motion";
 import "../shared/videoHero.css";
 import "./ferris-wheel.css";
@@ -42,8 +45,7 @@ export default function FerrisWheel({ id = "funfair", palette, title, tagline, c
     let disposed = false;
     let stop = () => {};
     const start = async () => {
-      const [THREE, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }] = await Promise.all([
-        import("three"),
+      const [{ GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }] = await Promise.all([
         import("three/examples/jsm/loaders/GLTFLoader.js"),
         import("three/examples/jsm/libs/meshopt_decoder.module.js"),
         import("three/examples/jsm/environments/RoomEnvironment.js"),

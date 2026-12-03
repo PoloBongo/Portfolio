@@ -1,4 +1,4 @@
-import { onReady } from "../motion";
+import { onReady, whenReady } from "../motion";
 import { impact } from "./impact";
 import { startTilt } from "./tilt";
 import { verifierMini } from "./mini";
@@ -72,16 +72,63 @@ const slam = (host) => {
 };
 
 // Les emblèmes 3D des portes du chapitre 2 (chargés à part, seulement quand les portes sont dans la page)
+//
+// Ils ouvrent leur propre contexte WebGL : une trentaine d'allers-retours synchrones avec le processus graphique. Si
+// celui-ci est encore pris par les premiers rendus de l'avatar (shaders, textures), chacun attend son tour : mesuré à
+// la première visite, la page restait figée 0,3 à 0,4 s, contre ~45 ms quand la carte graphique est libre. On attend
+// donc que la couverture soit prête (ou absente) puis un moment calme (plusieurs images d'affilée à l'heure) : derrière
+// le préchargeur s'il est encore là, sinon une fois l'entrée de la page jouée et hors défilement. Et tout de suite si
+// l'on approche des portes (elles sont ~7 écrans plus bas à l'arrivée).
+const couverturePrete = () => {
+  const m = document.querySelector(".manga");
+  return !m || m.classList.contains("is-live") || m.classList.contains("is-still");
+};
+let dernierDefilement = 0;
+let defilementSuivi = false;
 let emblemes = null;
 const verifierEmblemes = () => {
   const liste = document.querySelector(".mg-worlds");
   if (liste && !emblemes) {
-    emblemes = { liste, fin: null };
+    if (!defilementSuivi) {
+      defilementSuivi = true;
+      window.addEventListener("scroll", () => (dernierDefilement = performance.now()), { passive: true });
+    }
+    emblemes = { liste, fin: null, arret: null };
     const moi = emblemes;
-    import("./emblemes").then(({ creerEmblemes }) => {
-      if (emblemes === moi && moi.liste.isConnected) moi.fin = creerEmblemes(moi.liste);
-    });
+    let lance = false;
+    let image = 0;
+    let ouverte = 0;
+    let avant = 0;
+    let suite = 0;
+    const lancer = () => {
+      if (lance || emblemes !== moi) return;
+      lance = true;
+      moi.arret();
+      import("./emblemes").then(({ creerEmblemes }) => {
+        if (emblemes === moi && moi.liste.isConnected) moi.fin = creerEmblemes(moi.liste);
+      });
+    };
+    const proche = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && lancer(), { rootMargin: "0px 0px 150% 0px" });
+    proche.observe(liste);
+    whenReady().then(() => (ouverte = performance.now()));
+    const guetter = (t) => {
+      image = 0;
+      if (lance || emblemes !== moi) return;
+      suite = avant && t - avant < 24 ? suite + 1 : 0;
+      avant = t;
+      const derriereLeRideau = document.documentElement.classList.contains("is-intro");
+      const pageCalme = ouverte > 0 && t - ouverte > 3500 && t - dernierDefilement > 400;
+      if (suite >= 8 && couverturePrete() && (derriereLeRideau || pageCalme)) lancer();
+      else image = requestAnimationFrame(guetter);
+    };
+    moi.arret = () => {
+      proche.disconnect();
+      cancelAnimationFrame(image);
+      image = 0;
+    };
+    image = requestAnimationFrame(guetter);
   } else if (emblemes && (!liste || liste !== emblemes.liste)) {
+    emblemes.arret();
     if (emblemes.fin) emblemes.fin();
     emblemes = null;
     if (liste) verifierEmblemes();
