@@ -8,7 +8,7 @@
 // promesse se résout, la première image de la scène ne compile et ne téléverse plus rien.
 //
 // Sans l'extension (vieux navigateurs), three.js compile comme avant : rien ne change pour eux.
-import { Matrix4, Sphere } from "three";
+import { BufferAttribute, Matrix4, Sphere } from "three";
 
 const texturesDe = (materiau, liste) => {
   Object.values(materiau).forEach((v) => {
@@ -54,6 +54,54 @@ export function preparerGPU(renderer, objet, camera, scene = null) {
     tranche();
   });
   return Promise.all([compilation, envoi]);
+}
+
+/**
+ * Sommets compressés d'un modèle glTF (KHR_mesh_quantization : normales et poids sur 8 bits, coordonnées de texture et
+ * indices d'os sur 16 bits…) convertis en nombres flottants, aux mêmes valeurs (getComponent applique la normalisation
+ * de WebGL, celle que faisait la carte graphique). À appeler AVANT preparerGPU.
+ *
+ * Sous Windows, le traducteur WebGL de Chrome (ANGLE, Direct3D 11) compile, pour ces formats, une variante de chaque
+ * shader au PREMIER DESSIN, sur le fil qui affiche toute la page : compileAsync ne prépare que la variante
+ * « flottants ». Mesuré sur l'avatar : 9 compilations de ~55 ms, une par image, à son apparition (~0,5 s d'affichage
+ * figé) ; aucune après conversion. Coût : quelques centaines de Ko de mémoire graphique en plus.
+ */
+// Normalisation de WebGL, la même que denormalize() de three.js (BufferAttribute.getComponent)
+const NORMALISE = new Map([
+  [Uint8Array, (v) => v / 255.0],
+  [Uint16Array, (v) => v / 65535.0],
+  [Uint32Array, (v) => v / 4294967295.0],
+  [Int8Array, (v) => Math.max(v / 127.0, -1.0)],
+  [Int16Array, (v) => Math.max(v / 32767.0, -1.0)],
+  [Int32Array, (v) => Math.max(v / 2147483647.0, -1.0)],
+]);
+
+export function sommetsEnFlottants(objet) {
+  const flottant = (attr) => {
+    if (!attr || (!attr.isInterleavedBufferAttribute && attr.array instanceof Float32Array)) return attr;
+    const n = attr.itemSize;
+    const valeurs = new Float32Array(attr.count * n);
+    const source = attr.isInterleavedBufferAttribute ? null : attr.array;
+    const norme = attr.normalized && source ? NORMALISE.get(source.constructor) : null;
+    if (source && source.length === valeurs.length && (norme || !attr.normalized)) {
+      // tableau contigu : parcouru directement (~200 000 valeurs pour l'avatar)
+      if (norme) for (let j = 0; j < valeurs.length; j += 1) valeurs[j] = norme(source[j]);
+      else valeurs.set(source);
+    } else {
+      for (let i = 0; i < attr.count; i += 1) for (let k = 0; k < n; k += 1) valeurs[i * n + k] = attr.getComponent(i, k);
+    }
+    const copie = new BufferAttribute(valeurs, n, false);
+    copie.name = attr.name;
+    return copie;
+  };
+  objet.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    const g = o.geometry;
+    Object.keys(g.attributes).forEach((nom) => g.setAttribute(nom, flottant(g.attributes[nom])));
+    Object.keys(g.morphAttributes).forEach((nom) => {
+      g.morphAttributes[nom] = g.morphAttributes[nom].map(flottant);
+    });
+  });
 }
 
 // Les messages d'erreur de compilation (getProgramInfoLog, getShaderInfoLog : des allers-retours synchrones avec le

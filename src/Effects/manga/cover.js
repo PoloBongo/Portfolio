@@ -13,7 +13,7 @@ import { incision } from "./incision";
 import { arriverAilleurs } from "./voyage";
 import { creerBalle3D, lancerBallon, RAYON_BALLE } from "./ballon";
 import { creerBasket, cacherPeauSousVetements } from "./basket";
-import { preparerGPU, verifierShaders, calculerSphereSquelette } from "../stage3d/gpu";
+import { preparerGPU, verifierShaders, calculerSphereSquelette, sommetsEnFlottants } from "../stage3d/gpu";
 
 const BASE = `${process.env.PUBLIC_URL || ""}/avatar/`;
 const lisse = (x) => x * x * (3 - 2 * x);
@@ -1170,6 +1170,8 @@ export function createCover(root, { host, poke, buddy, t }) {
       modele.scene.traverse((o) => {
         o.frustumCulled = false;
       });
+      // Avant la compilation : les shaders préparés à l'avance sont alors ceux que le premier dessin utilise
+      sommetsEnFlottants(modele.scene);
       // La peau cachée change son shader : à poser avant la compilation
       cacherPeauSousVetements(modele);
       // Shaders compilés hors du fil principal et textures envoyées à la carte graphique AVANT la première image où il
