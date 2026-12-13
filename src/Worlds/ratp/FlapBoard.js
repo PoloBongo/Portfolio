@@ -83,9 +83,12 @@ export default function FlapBoard() {
     }
     show(board);
     const id = setInterval(() => setBoard((b) => (b + 1) % BOARDS.length), 5000);
+    // Les palettes sont relevées ici : quand ce nettoyage s'exécute au départ de la page, React a déjà vidé boardRef.
+    // Le relire faisait planter tout le site (page blanche) dès qu'on quittait le monde RATP par un lien.
+    const flaps = flapsOf().flat();
     return () => {
       clearInterval(id);
-      flapsOf().flat().forEach((f) => gsap.killTweensOf(f.children));
+      flaps.forEach((f) => gsap.killTweensOf(f.children));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
