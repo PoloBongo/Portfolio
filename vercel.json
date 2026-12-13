@@ -1,4 +1,7 @@
 {
+  "functions": {
+    "api/mcp.js": { "includeFiles": "public/llms.txt" }
+  },
   "redirects": [
     { "source": "/Unity",               "destination": "/fr/Unity",               "permanent": true },
     { "source": "/Unreal",              "destination": "/fr/Unreal",              "permanent": true },
@@ -20,15 +23,22 @@
     {
       "source": "/",
       "headers": [
-        { "key": "Link", "value": "</llms.txt>; rel=\"describedby\"; type=\"text/markdown\", </.well-known/ai-catalog.json>; rel=\"ai-catalog\"; type=\"application/json\"" },
+        { "key": "Link", "value": "</llms.txt>; rel=\"describedby\"; type=\"text/markdown\", </.well-known/api-catalog>; rel=\"api-catalog\", </.well-known/ai-catalog.json>; rel=\"ai-catalog\"; type=\"application/json\"" },
         { "key": "Vary", "value": "Accept" }
       ]
     },
     {
       "source": "/:lang(fr|en|es)",
       "headers": [
-        { "key": "Link", "value": "</llms.txt>; rel=\"describedby\"; type=\"text/markdown\", </.well-known/ai-catalog.json>; rel=\"ai-catalog\"; type=\"application/json\"" },
+        { "key": "Link", "value": "</llms.txt>; rel=\"describedby\"; type=\"text/markdown\", </.well-known/api-catalog>; rel=\"api-catalog\", </.well-known/ai-catalog.json>; rel=\"ai-catalog\"; type=\"application/json\"" },
         { "key": "Vary", "value": "Accept" }
+      ]
+    },
+    {
+      "source": "/.well-known/api-catalog",
+      "headers": [
+        { "key": "Content-Type", "value": "application/linkset+json; charset=utf-8" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
       ]
     },
     {
