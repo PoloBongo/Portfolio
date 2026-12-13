@@ -88,7 +88,9 @@
   right: clamp(22px, 3.2vw, 60px);
   top: 14%;
   z-index: 2;
-  font: 900 clamp(1.5rem, 3vw, 3.2rem) / 1 "Dela Gothic One", "Yu Gothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo", sans-serif;
+  /* Dela Gothic One réduite aux kana (« Dela SFX », css/Polices.css), comme les onomatopées : sans elle, une police
+     japonaise du système (Yu Gothic sous Windows), lourde à charger. Une seule graisse, déjà très noire. */
+  font: 400 clamp(1.5rem, 3vw, 3.2rem) / 1 "Dela SFX", "Dela Gothic One", "Yu Gothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo", sans-serif;
   letter-spacing: 0.14em;
   writing-mode: vertical-rl;
   user-select: none;

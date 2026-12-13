@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { ClipTexture, setClipNow } from "../../Effects/stage3d/clipTexture";
 import { hasFinePointer } from "../../Effects/motion";
+import { preparerGPU, rendreContexte, verifierShaders } from "../../Effects/stage3d/gpu";
 import { clipPoster, clipSrc } from "../../Pages/clips";
 import { PRELUDE, VERT } from "./videoHero.glsl";
 import { useWorldFonts } from "./SceneHero";
@@ -50,6 +51,7 @@ export default function VideoHero({
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
     renderer.setClearColor(0x03050f, 1);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, hasFinePointer() ? 2 : 1.5));
+    renderer.debug.checkShaderErrors = verifierShaders;
 
     const video = document.createElement("video");
     video.src = clipSrc(clip);
@@ -70,7 +72,11 @@ export default function VideoHero({
       uVel: { value: 0 },
       uM: { value: new THREE.Vector2(0.5, 0.5) },
       uRes: { value: new THREE.Vector2(1, 1) },
-      ...(makeUniforms ? makeUniforms(THREE) : {}),
+      // Les classes dont les mondes ont besoin, nommées une à une : passer tout l'espace de noms « THREE » en valeur
+      // obligeait webpack à garder TOUT three.js dans le site (jusque sur l'accueil), même ce qui ne sert jamais
+      ...(makeUniforms
+        ? makeUniforms({ Vector3: THREE.Vector3, CanvasTexture: THREE.CanvasTexture, NoColorSpace: THREE.NoColorSpace, LinearFilter: THREE.LinearFilter })
+        : {}),
     };
     const material = new THREE.ShaderMaterial({
       uniforms,
@@ -137,6 +143,8 @@ export default function VideoHero({
 
     let raf = 0;
     let visible = true;
+    let pret = false; // shader compilé et textures envoyées (voir preparerGPU, plus bas)
+    let fini = false;
     let t0 = 0;
     let prev = 0;
     let lastY = window.scrollY;
@@ -182,7 +190,7 @@ export default function VideoHero({
       raf = requestAnimationFrame(frame);
     };
     const run = () => {
-      if (!raf && visible && !document.hidden) {
+      if (!raf && pret && visible && !document.hidden) {
         prev = 0;
         raf = requestAnimationFrame(frame);
       }
@@ -208,9 +216,16 @@ export default function VideoHero({
     };
     document.addEventListener("visibilitychange", onVis);
     play();
-    run();
+    // Shader compilé hors du fil principal et textures envoyées AVANT la première image : à la première visite, elle
+    // compilait le shader d'un coup et figeait la page (~0,2 s sur PC). Le canvas reste caché jusque-là (is-live).
+    preparerGPU(renderer, scene, camera).then(() => {
+      if (fini) return;
+      pret = true;
+      run();
+    });
 
     return () => {
+      fini = true;
       if (raf) cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
@@ -226,6 +241,7 @@ export default function VideoHero({
       mesh.geometry.dispose();
       material.dispose();
       renderer.dispose();
+      rendreContexte(renderer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clip, frag, lit, scroll]);

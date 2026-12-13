@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { hasFinePointer } from "../../Effects/motion";
+import { preparerGPU, rendreContexte, verifierShaders } from "../../Effects/stage3d/gpu";
 import { useWorldFonts } from "../shared/SceneHero";
 import "../shared/videoHero.css";
 
@@ -46,6 +47,7 @@ export default function PlanHero({ palette, fonts, title, tagline, crumb, facts,
     renderer.setClearColor(0x232527, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, hasFinePointer() ? 2 : 1.5));
+    renderer.debug.checkShaderErrors = verifierShaders;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x232527);
@@ -135,6 +137,8 @@ export default function PlanHero({ palette, fonts, title, tagline, crumb, facts,
 
     let raf = 0;
     let visible = true;
+    let pret = false; // shaders compilés (voir preparerGPU, plus bas)
+    let fini = false;
     let t0 = 0;
     const frame = (now) => {
       raf = 0;
@@ -181,7 +185,7 @@ export default function PlanHero({ palette, fonts, title, tagline, crumb, facts,
       raf = requestAnimationFrame(frame);
     };
     const run = () => {
-      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      if (!raf && pret && visible && !document.hidden) raf = requestAnimationFrame(frame);
     };
     const io = new IntersectionObserver(
       (entries) => {
@@ -193,9 +197,17 @@ export default function PlanHero({ palette, fonts, title, tagline, crumb, facts,
     io.observe(root);
     const onVis = () => run();
     document.addEventListener("visibilitychange", onVis);
-    run();
+    // Tous les shaders compilés hors du fil principal AVANT la première image, y compris ceux des murs et du mobilier,
+    // encore cachés en haut de page : à la première visite, la première image figeait la page, et l'apparition des
+    // murs, au défilement, recompilait d'un coup. Le canvas reste caché jusque-là (is-live).
+    preparerGPU(renderer, scene, cam).then(() => {
+      if (fini) return;
+      pret = true;
+      run();
+    });
 
     return () => {
+      fini = true;
       if (raf) cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
@@ -206,6 +218,7 @@ export default function PlanHero({ palette, fonts, title, tagline, crumb, facts,
         if (o.material) o.material.dispose();
       });
       renderer.dispose();
+      rendreContexte(renderer);
     };
   }, []);
 

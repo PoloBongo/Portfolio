@@ -3,19 +3,11 @@ import SceneHero from "../shared/SceneHero";
 import { PALETTES, FONTS } from "../config";
 import build from "./scene";
 import FerrisWheel from "./FerrisWheel";
+import webgl2Disponible from "../../Effects/webgl2";
 import "./funfair.css";
 
-let webgl = null;
-const hasWebGL = () => {
-  if (webgl === null) {
-    try {
-      webgl = !!document.createElement("canvas").getContext("webgl2");
-    } catch (e) {
-      webgl = false;
-    }
-  }
-  return webgl;
-};
+// WebGL 2 : un seul test pour tout le site, contexte d'essai aussitôt rendu (voir Effects/webgl2.js)
+const hasWebGL = webgl2Disponible;
 
 // Hero de Funfair : la cover est la grande roue du jeu en 3D (modèle exporté d'Unreal), qui tourne au défilement.
 // Sans WebGL 2 : la fête foraine d'origine (scène décorative).

@@ -1,0 +1,47 @@
+/* Polices complémentaires, déclarées avec le CSS principal : aucun caractère affiché par le site ne passe par une police
+   du système (Yu Gothic, Consolas, Segoe UI Symbol sous Windows ; d'autres ailleurs), que le navigateur devait chercher
+   et charger au premier calcul de la page, et dont le dessin changeait d'un appareil à l'autre. */
+
+/* Dela Gothic One réduite aux kana (18 Ko) : onomatopées, cartes « 次回 », katakana de la couverture. Déclarée ici et
+   non plus dans le kit « anime » (chargé après le premier rendu) : sans elle, les katakana de la couverture passaient
+   par une police japonaise du système, lourde à charger. Préchargée sur l'accueil (src/precharge.js). */
+@font-face {
+  font-family: "Dela SFX";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/dela-sfx.woff") format("woff");
+  unicode-range: U+3000-30FF, U+FF01, U+FF1F, U+2026, U+5B8C, U+7D9A, U+6B21, U+56DE, U+7AE0;
+}
+
+/* Flèches → et ↗ : absentes des sous-ensembles « latin » des polices du site. Mêmes familles et mêmes axes variables
+   que les polices du site (@fontsource-variable), réduites à ces caractères (API Google Fonts, paramètre text=, licence
+   OFL). Bricolage Grotesque n'a pas de ↗ : celui de JetBrains Mono le remplace. */
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/fleches-jetbrains-mono.woff2") format("woff2-variations");
+  unicode-range: U+2192, U+2197;
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  src: url("../fonts/fleche-bricolage.woff2") format("woff2-variations");
+  unicode-range: U+2192;
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  src: url("../fonts/fleches-jetbrains-mono.woff2") format("woff2-variations");
+  unicode-range: U+2197;
+}

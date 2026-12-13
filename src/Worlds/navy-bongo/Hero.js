@@ -4,22 +4,14 @@ import SceneHero from "../shared/SceneHero";
 import VideoHero from "../shared/VideoHero";
 import { PALETTES, FONTS } from "../config";
 import { prefersReducedMotion } from "../../Effects/motion";
+import webgl2Disponible from "../../Effects/webgl2";
 import { canAutoplayClips } from "../../Pages/clips";
 import build from "./scene";
 import sea from "./sea.glsl";
 import "./navy-bongo.css";
 
-let webgl = null;
-const hasWebGL = () => {
-  if (webgl === null) {
-    try {
-      webgl = !!document.createElement("canvas").getContext("webgl2");
-    } catch (e) {
-      webgl = false;
-    }
-  }
-  return webgl;
-};
+// WebGL 2 : un seul test pour tout le site, contexte d'essai aussitôt rendu (voir Effects/webgl2.js)
+const hasWebGL = webgl2Disponible;
 
 // Hero de Navy Bongo : tout l'écran est le vrai clip du jeu, le pont du voilier, sous un ciel de plein jour et une mer qui
 // brille ; un clic tire le canon.

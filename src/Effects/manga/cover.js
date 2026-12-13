@@ -13,6 +13,7 @@ import { incision } from "./incision";
 import { arriverAilleurs } from "./voyage";
 import { creerBalle3D, lancerBallon, RAYON_BALLE } from "./ballon";
 import { creerBasket, cacherPeauSousVetements } from "./basket";
+import { preparerGPU, rendreContexte, verifierShaders, calculerSphereSquelette, sommetsEnFlottants } from "../stage3d/gpu";
 
 const BASE = `${process.env.PUBLIC_URL || ""}/avatar/`;
 const lisse = (x) => x * x * (3 - 2 * x);
@@ -84,6 +85,7 @@ export function createCover(root, { host, poke, buddy, t }) {
   const tactile = window.matchMedia("(pointer: coarse)").matches;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tactile ? 1.5 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.debug.checkShaderErrors = verifierShaders;
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -404,6 +406,19 @@ export function createCover(root, { host, poke, buddy, t }) {
     cam.setViewOffset(largeur, hauteur, decal, baisse, largeur, hauteur);
   }
 
+  // Sphères englobantes des maillages de l'avatar : three.js les calcule au premier rendu, sommet par sommet (~0,5 s
+  // d'image figée sur téléphone). Calculées ici au même moment, avec les mêmes matrices (celles que le rendu va
+  // poser), par une version bien plus rapide au résultat identique (stage3d/gpu.js).
+  let spheresPretes = false;
+  function preparerSpheres() {
+    if (spheresPretes) return;
+    spheresPretes = true;
+    scene.updateMatrixWorld();
+    vrm.scene.traverseVisible((o) => {
+      if (o.isSkinnedMesh && o.boundingSphere === null && o.layers.test(cam.layers)) calculerSphereSquelette(o);
+    });
+  }
+
   const horloge = new THREE.Clock();
   function image() {
     const dt = Math.min(horloge.getDelta(), 0.05);
@@ -486,6 +501,7 @@ export function createCover(root, { host, poke, buddy, t }) {
     vrm.update(dt);
     plierSelonMain();
     if (tBalle >= 0) placerBalle(dt);
+    preparerSpheres();
     renderer.render(scene, cam);
     // Où est sa tête à l'écran : la souris est repérée par rapport à elle (pas au centre de l'écran, il est à droite)
     const tete = os("head");
@@ -779,12 +795,24 @@ export function createCover(root, { host, poke, buddy, t }) {
     gsap.to(forme, { ex: 1, ey: 1, duration: 0.34, ease: "back.out(2.4)", delay: retard });
   }
 
+  // Caché le temps d'une image quand il change de côté (il n'est alors qu'un trait, voir eclipse) : sinon le navigateur
+  // compte ce saut d'un bord à l'autre de l'écran comme un décalage de mise en page (CLS de ~0,2 à chaque changement,
+  // ~0,43 sur l'accueil, au-delà du seuil « mauvais » de 0,25 des Core Web Vitals). Un élément caché n'est pas suivi :
+  // il réapparaît déjà à sa nouvelle place.
+  let cacheCote = 0;
   function changerCote(gauche) {
     if (compagnon.gauche === gauche) return;
     const r0 = hoteB.getBoundingClientRect();
     const de = { x: ancre(r0), y: r0.top + r0.height * 0.7 };
     compagnon.gauche = gauche;
+    const jeton = ++cacheCote;
+    buddy.style.visibility = "hidden";
     buddy.classList.toggle("mg-buddy--left", gauche);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (jeton === cacheCote) buddy.style.visibility = "";
+      })
+    );
     const r1 = hoteB.getBoundingClientRect();
     boiteB.r = r1;
     boiteB.t = performance.now();
@@ -1050,6 +1078,7 @@ export function createCover(root, { host, poke, buddy, t }) {
     cam.position.set(0, 1.0, 5.6);
     cam.lookAt(0, 1.0, 0);
     cam.setViewOffset(largeurB, hauteurB, -0.28 * g * largeurB, 0, largeurB, hauteurB);
+    preparerSpheres();
     renderer.render(scene, cam);
   }
 
@@ -1134,13 +1163,27 @@ export function createCover(root, { host, poke, buddy, t }) {
 
   let voulu = false; // la porte d'entrée (préchargeur) est ouverte
   charger()
-    .then(([gltf, repos, course, marche]) => {
-      if (mort) return;
-      vrm = gltf.userData.vrm;
-      VRMUtils.rotateVRM0(vrm);
-      vrm.scene.traverse((o) => {
+    .then((charge) => {
+      if (mort) return null;
+      const modele = charge[0].userData.vrm;
+      VRMUtils.rotateVRM0(modele);
+      modele.scene.traverse((o) => {
         o.frustumCulled = false;
       });
+      // Avant la compilation : les shaders préparés à l'avance sont alors ceux que le premier dessin utilise
+      sommetsEnFlottants(modele.scene);
+      // La peau cachée change son shader : à poser avant la compilation
+      cacherPeauSousVetements(modele);
+      // Shaders compilés hors du fil principal et textures envoyées à la carte graphique AVANT la première image où il
+      // paraît (sinon, à la première visite, la page restait figée ~1,5 s au moment où la couverture s'ouvre). Jusque-là
+      // `vrm` reste vide : rien ne le dessine ni ne lance son entrée. Le ballon (caché jusqu'à son premier tour sur le
+      // doigt) et l'ombre au sol sont préparés en même temps.
+      return Promise.all([preparerGPU(renderer, modele.scene, cam, scene), preparerGPU(renderer, scene, cam)]).then(() => charge);
+    })
+    .then((charge) => {
+      if (!charge || mort) return;
+      const [gltf, repos, course, marche] = charge;
+      vrm = gltf.userData.vrm;
       pivot.add(vrm.scene);
       vrm.lookAt.target = regard;
       mixer = new THREE.AnimationMixer(vrm.scene);
@@ -1156,9 +1199,9 @@ export function createCover(root, { host, poke, buddy, t }) {
       const noms = ["hips", "spine", "chest", "neck", "head", "rightUpperArm", "rightLowerArm", "rightHand", "leftUpperArm", "leftLowerArm", "leftHand", ...JAMBES, ...DOIGTS, ...DOIGTS.map((d) => d.replace("right", "left"))];
       // (les hanches : la rotation et la position, que le basket abaisse quand il fléchit les genoux)
       retouches = noms.filter((nom) => os(nom)).map((nom) => ({ os: os(nom), q: os(nom).quaternion.clone(), p: nom === "hips" ? os(nom).position.clone() : null }));
-      basket = creerBasket({ THREE, vrm, pivot });
-      // La peau du corps sous le pull et le pantalon n'est jamais dessinée (elle perçait aux aisselles en levant les bras)
-      cacherPeauSousVetements(vrm);
+      basket = creerBasket({ vrm, pivot });
+      // (la peau du corps sous le pull et le pantalon n'est jamais dessinée : cacherPeauSousVetements, posé avant la
+      // compilation des shaders, plus haut)
       // Capuche et cordons : leur pesanteur suivra la vitesse du défilement
       ressorts = Array.from(vrm.springBoneManager?.joints || []).map((joint) => ({ joint, poids: joint.settings.gravityPower }));
       root.classList.add("is-live");
@@ -1335,6 +1378,7 @@ export function createCover(root, { host, poke, buddy, t }) {
       balle.dispose();
       renderer.dispose();
       renderer.domElement.remove();
+      rendreContexte(renderer);
     },
   };
 }

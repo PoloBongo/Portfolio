@@ -86,15 +86,12 @@ void main() {
 }
 `;
 
-function compile(gl, type, source) {
-  const shader = gl.createShader(type);
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
+// Compilation lancée sans en attendre le résultat (voir plus bas : KHR_parallel_shader_compile)
+function shader(gl, type, source) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, source);
+  gl.compileShader(s);
+  return s;
 }
 
 // Fond WebGL plein cadre. Pause hors écran / onglet masqué, image fixe si mouvement réduit.
@@ -114,131 +111,166 @@ export default function Aurora({ className = "" }) {
       alpha: false,
       powerPreference: "low-power",
     });
-    const vs = gl && compile(gl, gl.VERTEX_SHADER, VERTEX);
-    const fs = gl && compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-    if (!gl || !vs || !fs) {
+    const secours = () => {
       host.classList.add("aurora--fallback");
-      host.removeChild(canvas);
+      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+    };
+    if (!gl) {
+      secours();
       return undefined;
     }
+    // À la première visite (aucun shader en cache), attendre le résultat de la compilation figeait la page ~0,45 s au
+    // démarrage du préchargeur. La compilation se fait maintenant dans le processus graphique pendant que la page vit
+    // (KHR_parallel_shader_compile) : on vient voir à chaque image si elle est finie, puis l'aurore démarre. D'ici là le
+    // canvas reste caché (le fond de la page est la couleur de base de l'aurore, et le fond est encore transparent).
+    const parallele = gl.getExtension("KHR_parallel_shader_compile");
     const program = gl.createProgram();
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
+    gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, VERTEX));
+    gl.attachShader(program, shader(gl, gl.FRAGMENT_SHADER, FRAGMENT));
     gl.linkProgram(program);
-    gl.useProgram(program);
+    canvas.style.visibility = "hidden";
 
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const aPos = gl.getAttribLocation(program, "aPos");
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+    let arret = null;
+    let attente = 0;
+    let mort = false;
 
-    const uRes = gl.getUniformLocation(program, "uRes");
-    const uTime = gl.getUniformLocation(program, "uTime");
-    const uMouse = gl.getUniformLocation(program, "uMouse");
-    const uTint = gl.getUniformLocation(program, "uTint");
-    const uTintMix = gl.getUniformLocation(program, "uTintMix");
-
-    // Teinte du monde en cours : la valeur affichée rejoint la cible à chaque image
-    const tint = { rgb: [...fieldState.tint.rgb], mix: fieldState.tint.mix };
-    const tintTarget = { rgb: [...fieldState.tint.rgb], mix: fieldState.tint.mix };
-
-    // Résolution de rendu réduite : le dégradé reste lisse et le coût GPU baisse beaucoup
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const scale = coarse ? 0.35 : 0.5;
-
-    const resize = () => {
-      const w = Math.max(2, Math.floor(canvas.clientWidth * scale));
-      const h = Math.max(2, Math.floor(canvas.clientHeight * scale));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
+    const lancer = () => {
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        secours();
+        return;
       }
-      gl.viewport(0, 0, canvas.width, canvas.height);
-    };
+      gl.useProgram(program);
 
-    const mouse = { x: 0.62, y: 0.55 };
-    const target = { x: 0.62, y: 0.55 };
-    const onMove = (e) => {
-      const rect = canvas.getBoundingClientRect();
-      target.x = (e.clientX - rect.left) / rect.width;
-      target.y = 1 - (e.clientY - rect.top) / rect.height;
-    };
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const aPos = gl.getAttribLocation(program, "aPos");
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-    const start = performance.now();
-    let raf = 0;
-    let inView = true;
+      const uRes = gl.getUniformLocation(program, "uRes");
+      const uTime = gl.getUniformLocation(program, "uTime");
+      const uMouse = gl.getUniformLocation(program, "uMouse");
+      const uTint = gl.getUniformLocation(program, "uTint");
+      const uTintMix = gl.getUniformLocation(program, "uTintMix");
 
-    const draw = (now) => {
-      mouse.x += (target.x - mouse.x) * 0.06;
-      mouse.y += (target.y - mouse.y) * 0.06;
-      for (let c = 0; c < 3; c += 1) tint.rgb[c] += (tintTarget.rgb[c] - tint.rgb[c]) * 0.045;
-      tint.mix += (tintTarget.mix - tint.mix) * 0.045;
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform1f(uTime, (now - start) / 1000 + 12);
-      gl.uniform2f(uMouse, mouse.x, mouse.y);
-      gl.uniform3f(uTint, tint.rgb[0], tint.rgb[1], tint.rgb[2]);
-      gl.uniform1f(uTintMix, tint.mix);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
+      // Teinte du monde en cours : la valeur affichée rejoint la cible à chaque image
+      const tint = { rgb: [...fieldState.tint.rgb], mix: fieldState.tint.mix };
+      const tintTarget = { rgb: [...fieldState.tint.rgb], mix: fieldState.tint.mix };
 
-    // Un dégradé lent : une image sur deux suffit ; rien sous les pages papier opaques de l'accueil
-    let impaire = false;
-    const loop = (now) => {
-      raf = requestAnimationFrame(loop);
-      impaire = !impaire;
-      if (impaire || document.documentElement.classList.contains("mg-couvre")) return;
-      draw(now);
-    };
+      // Résolution de rendu réduite : le dégradé reste lisse et le coût GPU baisse beaucoup
+      const coarse = window.matchMedia("(pointer: coarse)").matches;
+      const scale = coarse ? 0.35 : 0.5;
 
-    const play = () => {
-      if (!raf && inView && !document.hidden) raf = requestAnimationFrame(loop);
-    };
-    const pause = () => {
-      cancelAnimationFrame(raf);
-      raf = 0;
-    };
+      // La boîte du canvas (fixe, plein écran) est mesurée au changement de taille, pas à chaque mouvement de souris
+      let rect = { left: 0, top: 0, width: 1, height: 1 };
+      const resize = () => {
+        rect = canvas.getBoundingClientRect();
+        const w = Math.max(2, Math.floor(canvas.clientWidth * scale));
+        const h = Math.max(2, Math.floor(canvas.clientHeight * scale));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      };
 
-    resize();
-    draw(start);
+      const mouse = { x: 0.62, y: 0.55 };
+      const target = { x: 0.62, y: 0.55 };
+      const onMove = (e) => {
+        target.x = (e.clientX - rect.left) / rect.width;
+        target.y = 1 - (e.clientY - rect.top) / rect.height;
+      };
 
-    const reduced = prefersReducedMotion();
-    const stopTint = subscribeTint(({ rgb, mix }) => {
-      tintTarget.rgb = [rgb[0], rgb[1], rgb[2]];
-      tintTarget.mix = mix;
-      if (reduced) {
-        tint.rgb = [rgb[0], rgb[1], rgb[2]];
-        tint.mix = mix;
-        draw(performance.now());
-      }
-    });
-    const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      if (inView) play();
-      else pause();
-    });
-    const onVisibility = () => (document.hidden ? pause() : play());
-    const onResize = () => {
+      const start = performance.now();
+      let raf = 0;
+      let inView = true;
+
+      const draw = (now) => {
+        mouse.x += (target.x - mouse.x) * 0.06;
+        mouse.y += (target.y - mouse.y) * 0.06;
+        for (let c = 0; c < 3; c += 1) tint.rgb[c] += (tintTarget.rgb[c] - tint.rgb[c]) * 0.045;
+        tint.mix += (tintTarget.mix - tint.mix) * 0.045;
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uTime, (now - start) / 1000 + 12);
+        gl.uniform2f(uMouse, mouse.x, mouse.y);
+        gl.uniform3f(uTint, tint.rgb[0], tint.rgb[1], tint.rgb[2]);
+        gl.uniform1f(uTintMix, tint.mix);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      };
+
+      // Un dégradé lent : une image sur deux suffit ; rien sous les pages papier opaques de l'accueil
+      let impaire = false;
+      const loop = (now) => {
+        raf = requestAnimationFrame(loop);
+        impaire = !impaire;
+        if (impaire || document.documentElement.classList.contains("mg-couvre")) return;
+        draw(now);
+      };
+
+      const play = () => {
+        if (!raf && inView && !document.hidden) raf = requestAnimationFrame(loop);
+      };
+      const pause = () => {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      };
+
       resize();
-      draw(performance.now());
+      draw(start);
+      canvas.style.visibility = "";
+
+      const reduced = prefersReducedMotion();
+      const stopTint = subscribeTint(({ rgb, mix }) => {
+        tintTarget.rgb = [rgb[0], rgb[1], rgb[2]];
+        tintTarget.mix = mix;
+        if (reduced) {
+          tint.rgb = [rgb[0], rgb[1], rgb[2]];
+          tint.mix = mix;
+          draw(performance.now());
+        }
+      });
+      const observer = new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        if (inView) play();
+        else pause();
+      });
+      const onVisibility = () => (document.hidden ? pause() : play());
+      const onResize = () => {
+        resize();
+        draw(performance.now());
+      };
+
+      if (!reduced) {
+        observer.observe(canvas);
+        document.addEventListener("visibilitychange", onVisibility);
+        window.addEventListener("pointermove", onMove, { passive: true });
+        play();
+      }
+      window.addEventListener("resize", onResize);
+
+      arret = () => {
+        pause();
+        stopTint();
+        observer.disconnect();
+        document.removeEventListener("visibilitychange", onVisibility);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("resize", onResize);
+      };
     };
 
-    if (!reduced) {
-      observer.observe(canvas);
-      document.addEventListener("visibilitychange", onVisibility);
-      window.addEventListener("pointermove", onMove, { passive: true });
-      play();
-    }
-    window.addEventListener("resize", onResize);
+    const verifier = () => {
+      attente = 0;
+      if (mort) return;
+      if (!parallele || gl.getProgramParameter(program, parallele.COMPLETION_STATUS_KHR)) lancer();
+      else attente = requestAnimationFrame(verifier);
+    };
+    verifier();
 
     return () => {
-      pause();
-      stopTint();
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("resize", onResize);
+      mort = true;
+      cancelAnimationFrame(attente);
+      if (arret) arret();
       const lose = gl.getExtension("WEBGL_lose_context");
       if (lose) lose.loseContext();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);

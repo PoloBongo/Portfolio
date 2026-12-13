@@ -7,6 +7,10 @@
 // données dans le repère du personnage (pivot : x à sa gauche, y en haut, z vers l'écran), en mètres.
 //
 // Ce module ne dépend que de three ; il est partagé avec le banc d'essai (avatar-arthur-manga/labo/basket.html).
+//
+// Les classes de three sont importées par leur nom (le banc peut encore passer THREE) : passer tout l'espace de noms
+// « THREE » en valeur obligeait webpack à garder TOUT three.js dans le site, même ce qu'il n'utilise jamais.
+import { Euler, Quaternion, Vector3 } from "three";
 
 const R = 0.115; // rayon du ballon (RAYON_BALLE)
 const PAUME = 0.035; // épaisseur de la main posée sur le ballon
@@ -81,7 +85,7 @@ export function cacherPeauSousVetements(vrm) {
   });
 }
 
-export function creerBasket({ THREE, vrm, pivot }) {
+export function creerBasket({ THREE = { Euler, Quaternion, Vector3 }, vrm, pivot }) {
   const os = (nom) => vrm.humanoid.getNormalizedBoneNode(nom);
   const hanches = os("hips");
   const qB = new THREE.Quaternion();

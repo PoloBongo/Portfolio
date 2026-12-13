@@ -1,7 +1,10 @@
+// En premier : les fichiers de la page (fond 3D, avatar de l'accueil) partent avant tout le reste
+import "./precharge";
 import "@fontsource-variable/bricolage-grotesque/standard.css";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource/instrument-serif/400.css";
 import "@fontsource/instrument-serif/400-italic.css";
+import "./css/Polices.css";
 import "./css/Design.css";
 import "./css/Shell.css";
 import "./css/Tome.css";
