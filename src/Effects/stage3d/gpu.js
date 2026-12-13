@@ -143,6 +143,23 @@ export async function preparerPMREM(renderer, pmrem, scene, { size = 256, near =
 export const verifierShaders = process.env.NODE_ENV !== "production";
 
 /**
+ * Rend au navigateur le contexte WebGL d'une scène qu'on ferme, après renderer.dispose() (qui libère shaders, textures
+ * et géométries, mais pas le contexte lui-même). Sans cela, le contexte reste compté parmi les contextes actifs jusqu'au
+ * passage du ramasse-miettes ; Chrome n'en garde que 16 et, au-delà, tue le plus ancien : celui du fond animé (aurore,
+ * isolignes), qui disparaissait au 8e monde 3D visité d'affilée.
+ *
+ * Seulement si la toile a quitté la page : une toile encore en place est réutilisée (React relance un effet sur la même
+ * toile en développement). Vérifié juste après le nettoyage : React retire la toile de la page avant d'appeler les
+ * nettoyages des effets d'un composant démonté.
+ */
+export function rendreContexte(renderer) {
+  const toile = renderer.domElement;
+  setTimeout(() => {
+    if (!toile.isConnected) renderer.forceContextLoss();
+  }, 0);
+}
+
+/**
  * Sphère englobante d'un maillage à squelette (SkinnedMesh), calculée comme SkinnedMesh.computeBoundingSphere de
  * three.js r186, opération par opération et dans le même ordre (résultat identique au bit près), mais ~3 à 4 fois plus vite.
  *

@@ -9,6 +9,7 @@ import { hasClip, clipSrc, clipPoster, canAutoplayClips } from "../Pages/clips";
 import { posterOf } from "../Pages/media";
 import { titleOf, workPath } from "../Pages/work";
 import { worldOf } from "../Worlds/config";
+import webgl2Disponible from "../Effects/webgl2";
 import { previewTint, clearTint } from "../Worlds/theme";
 import "../css/Showcase.css";
 
@@ -22,21 +23,8 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // Sinon (mobile, mouvement réduit, sans WebGL2) : la grille de cartes (ProjectCard).
 const QUERY = "(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)";
 
-// WebGL2 disponible ? Testé une fois ; le contexte d'essai est aussitôt libéré
-let webgl2 = null;
-const hasWebGL2 = () => {
-  if (webgl2 === null) {
-    try {
-      const gl = document.createElement("canvas").getContext("webgl2");
-      webgl2 = !!gl;
-      const lose = gl && gl.getExtension("WEBGL_lose_context");
-      if (lose) lose.loseContext();
-    } catch (e) {
-      webgl2 = false;
-    }
-  }
-  return webgl2;
-};
+// WebGL2 disponible ? Test commun à tout le site (voir Effects/webgl2.js)
+const hasWebGL2 = webgl2Disponible;
 
 export function useShowcaseMode() {
   const [on, setOn] = useState(() => typeof window !== "undefined" && window.matchMedia(QUERY).matches && hasWebGL2());

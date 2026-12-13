@@ -3,7 +3,8 @@ import React, { useEffect, useRef } from "react";
 // obligeait webpack à garder TOUT three.js dans le site, même ce qui ne sert jamais
 import * as THREE from "three";
 import { prefersReducedMotion, hasFinePointer } from "../../Effects/motion";
-import { preparerGPU, preparerPMREM, sommetsEnFlottants, verifierShaders } from "../../Effects/stage3d/gpu";
+import { preparerGPU, preparerPMREM, rendreContexte, sommetsEnFlottants, verifierShaders } from "../../Effects/stage3d/gpu";
+import webgl2Disponible from "../../Effects/webgl2";
 import "../shared/videoHero.css";
 import "./ferris-wheel.css";
 
@@ -36,12 +37,8 @@ export default function FerrisWheel({ id = "funfair", palette, title, tagline, c
     const pin = pinRef.current;
     const host = hostRef.current;
     if (!root || !pin || !host) return undefined;
-    try {
-      const c = document.createElement("canvas");
-      if (!c.getContext("webgl2")) return undefined;
-    } catch (e) {
-      return undefined;
-    }
+    // test commun à tout le site (avant : un contexte d'essai de plus à chaque visite, jamais rendu)
+    if (!webgl2Disponible()) return undefined;
 
     let disposed = false;
     let stop = () => {};
@@ -103,6 +100,7 @@ export default function FerrisWheel({ id = "funfair", palette, title, tagline, c
       if (disposed) {
         pmrem.dispose();
         renderer.dispose();
+        rendreContexte(renderer);
         return;
       }
       scene.environment = pmrem.fromScene(piece, 0.04).texture;
@@ -151,6 +149,7 @@ export default function FerrisWheel({ id = "funfair", palette, title, tagline, c
         scene.environment.dispose();
         pmrem.dispose();
         renderer.dispose();
+        rendreContexte(renderer);
         return;
       }
 
@@ -249,6 +248,7 @@ export default function FerrisWheel({ id = "funfair", palette, title, tagline, c
         pmrem.dispose();
         renderer.dispose();
         if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
+        rendreContexte(renderer);
       };
     };
 

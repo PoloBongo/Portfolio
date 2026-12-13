@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { hasFinePointer } from "../../Effects/motion";
-import { preparerGPU, verifierShaders } from "../../Effects/stage3d/gpu";
+import { preparerGPU, rendreContexte, verifierShaders } from "../../Effects/stage3d/gpu";
 import { useWorldFonts } from "../shared/SceneHero";
 import "../shared/videoHero.css";
 
@@ -218,6 +218,7 @@ export default function PlanHero({ palette, fonts, title, tagline, crumb, facts,
         if (o.material) o.material.dispose();
       });
       renderer.dispose();
+      rendreContexte(renderer);
     };
   }, []);
 

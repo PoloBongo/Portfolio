@@ -4,20 +4,12 @@ import SceneHero from "../shared/SceneHero";
 import PlanHero from "./PlanHero";
 import { PALETTES, FONTS } from "../config";
 import { prefersReducedMotion } from "../../Effects/motion";
+import webgl2Disponible from "../../Effects/webgl2";
 import build from "./scene";
 import "./ba-immobilier.css";
 
-let webgl = null;
-const hasWebGL = () => {
-  if (webgl === null) {
-    try {
-      webgl = !!document.createElement("canvas").getContext("webgl2");
-    } catch (e) {
-      webgl = false;
-    }
-  }
-  return webgl;
-};
+// WebGL 2 : un seul test pour tout le site, contexte d'essai aussitôt rendu (voir Effects/webgl2.js)
+const hasWebGL = webgl2Disponible;
 
 // Hero de B.A Immobilier (W1, du plan à la maquette) : le plan d'architecte turquoise sur anthracite devient, au
 // défilement, une maquette 3D (murs qui montent, mobilier, caméra qui bascule), les arêtes restent tracées.

@@ -13,7 +13,7 @@ import { incision } from "./incision";
 import { arriverAilleurs } from "./voyage";
 import { creerBalle3D, lancerBallon, RAYON_BALLE } from "./ballon";
 import { creerBasket, cacherPeauSousVetements } from "./basket";
-import { preparerGPU, verifierShaders, calculerSphereSquelette, sommetsEnFlottants } from "../stage3d/gpu";
+import { preparerGPU, rendreContexte, verifierShaders, calculerSphereSquelette, sommetsEnFlottants } from "../stage3d/gpu";
 
 const BASE = `${process.env.PUBLIC_URL || ""}/avatar/`;
 const lisse = (x) => x * x * (3 - 2 * x);
@@ -1378,6 +1378,7 @@ export function createCover(root, { host, poke, buddy, t }) {
       balle.dispose();
       renderer.dispose();
       renderer.domElement.remove();
+      rendreContexte(renderer);
     },
   };
 }

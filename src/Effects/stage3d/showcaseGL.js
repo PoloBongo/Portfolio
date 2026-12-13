@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ClipTexture, setClipNow } from "./clipTexture";
-import { preparerGPU, verifierShaders } from "./gpu";
+import { preparerGPU, rendreContexte, verifierShaders } from "./gpu";
 
 // Showcase des pages de catégorie en WebGL : un plan plein cadre qui montre le projet courant, et quatre façons de
 // passer au suivant, tirées au hasard à chaque changement. Tout est piloté par la position de défilement `pos`
@@ -443,6 +443,7 @@ export function createShowcaseGL({ canvas, items, getPos }) {
         if (o.material) o.material.dispose();
       });
       renderer.dispose();
+      rendreContexte(renderer);
     },
   };
 }

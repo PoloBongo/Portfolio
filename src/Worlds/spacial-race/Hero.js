@@ -4,22 +4,14 @@ import SceneHero from "../shared/SceneHero";
 import VideoHero from "../shared/VideoHero";
 import { PALETTES, FONTS } from "../config";
 import { gsap, prefersReducedMotion } from "../../Effects/motion";
+import webgl2Disponible from "../../Effects/webgl2";
 import { canAutoplayClips } from "../../Pages/clips";
 import build from "./scene";
 import gravity from "./gravity.glsl";
 import "./spacial-race.css";
 
-let webgl = null;
-const hasWebGL = () => {
-  if (webgl === null) {
-    try {
-      webgl = !!document.createElement("canvas").getContext("webgl2");
-    } catch (e) {
-      webgl = false;
-    }
-  }
-  return webgl;
-};
+// WebGL 2 : un seul test pour tout le site, contexte d'essai aussitôt rendu (voir Effects/webgl2.js)
+const hasWebGL = webgl2Disponible;
 
 // Hero de Spacial Race (M4, la gravité s'inverse) : tout l'écran est le vrai clip de la course, des traits de vitesse
 // filent depuis le centre (la molette leur donne de la vitesse), et un clic, ou le bouton, retourne l'image en perspective

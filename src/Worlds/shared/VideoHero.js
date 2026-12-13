@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { ClipTexture, setClipNow } from "../../Effects/stage3d/clipTexture";
 import { hasFinePointer } from "../../Effects/motion";
-import { preparerGPU, verifierShaders } from "../../Effects/stage3d/gpu";
+import { preparerGPU, rendreContexte, verifierShaders } from "../../Effects/stage3d/gpu";
 import { clipPoster, clipSrc } from "../../Pages/clips";
 import { PRELUDE, VERT } from "./videoHero.glsl";
 import { useWorldFonts } from "./SceneHero";
@@ -241,6 +241,7 @@ export default function VideoHero({
       mesh.geometry.dispose();
       material.dispose();
       renderer.dispose();
+      rendreContexte(renderer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clip, frag, lit, scroll]);

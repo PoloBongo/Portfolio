@@ -4,7 +4,7 @@
 // Au repos, ils flottent dans le haut de leur case ; au survol de la porte, l'emblème sort de la case vers le lecteur
 // en faisant un tour ; quand la porte s'ouvre (clic), il fonce vers l'écran.
 import * as THREE from "three";
-import { preparerGPU, verifierShaders } from "../stage3d/gpu";
+import { preparerGPU, rendreContexte, verifierShaders } from "../stage3d/gpu";
 
 const ENCRE = 0x101014;
 const COULEURS = { web: 0xd9ff4a, ai: 0x63e6be, game: 0xff5fa8 };
@@ -286,5 +286,6 @@ export function creerEmblemes(liste) {
     grad.dispose();
     renderer.dispose();
     canvas.remove();
+    rendreContexte(renderer);
   };
 }

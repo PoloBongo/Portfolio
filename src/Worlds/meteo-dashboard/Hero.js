@@ -4,22 +4,14 @@ import SceneHero from "../shared/SceneHero";
 import VideoHero from "../shared/VideoHero";
 import { PALETTES, FONTS } from "../config";
 import { prefersReducedMotion } from "../../Effects/motion";
+import webgl2Disponible from "../../Effects/webgl2";
 import { canAutoplayClips } from "../../Pages/clips";
 import build from "./scene";
 import rain from "./rain.glsl";
 import "./meteo-dashboard.css";
 
-let webgl = null;
-const hasWebGL = () => {
-  if (webgl === null) {
-    try {
-      webgl = !!document.createElement("canvas").getContext("webgl2");
-    } catch (e) {
-      webgl = false;
-    }
-  }
-  return webgl;
-};
+// WebGL 2 : un seul test pour tout le site, contexte d'essai aussitôt rendu (voir Effects/webgl2.js)
+const hasWebGL = webgl2Disponible;
 
 // Temps réel de Tours (Open-Meteo, sans clé) : code météo WMO → mode du shader (0 pluie, 1 neige, 2 dégagé) et intensité
 const TOURS = "https://api.open-meteo.com/v1/forecast?latitude=47.39&longitude=0.69&current=temperature_2m,weather_code&timezone=auto";

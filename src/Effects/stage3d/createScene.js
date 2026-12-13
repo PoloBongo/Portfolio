@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { subscribePerf } from "../perf";
 import { createInkfield } from "./inkfield";
-import { preparerGPU, verifierShaders } from "./gpu";
+import { preparerGPU, rendreContexte, verifierShaders } from "./gpu";
+import { signalerWebgl2 } from "../webgl2";
 
 // Scène 3D persistante du site (un seul canvas, jamais recréé pendant la navigation), derrière le contenu :
 // un fond de courbes de niveau (isolignes) teinté par la page ou le monde, sur toutes les pages. Les objets 3D de
@@ -27,6 +28,8 @@ export async function createScene({ host, onFrame, reduced = false }) {
     host.removeChild(canvas);
     return null;
   }
+  // WebGL 2 fonctionne : les mondes 3D n'ont plus à créer de contexte d'essai (voir Effects/webgl2.js)
+  signalerWebgl2();
   renderer.setClearColor(0x000000, 0);
   renderer.debug.checkShaderErrors = verifierShaders;
 
@@ -200,6 +203,7 @@ export async function createScene({ host, onFrame, reduced = false }) {
       iso.dispose();
       renderer.dispose();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      rendreContexte(renderer);
     },
   };
 }
