@@ -7,6 +7,7 @@
 // se téléchargent et attendent que les composants les demandent (mêmes promesses, mêmes fichiers, aucun en double).
 
 import delaSfx from "./fonts/dela-sfx.woff";
+import accelerationGraphique from "./Effects/acceleration";
 
 const ACCUEIL = /^\/(fr|en|es)?\/?$/;
 const AVATAR = ["arthur.vrm", "repos.json", "course.json", "marche.json"];
@@ -44,7 +45,8 @@ if (typeof window !== "undefined") {
       import("./Effects/manga/paper").catch(() => {});
       // L'avatar (le plus gros fichier) part une fois les modules arrivés : il ne leur prend pas la bande passante, et le
       // fond 3D, que le préchargeur attend, n'est pas retardé sur une connexion lente
-      import("./Effects/manga/cover").then(prechargerAvatar, prechargerAvatar);
+      const avatar = () => accelerationGraphique() && prechargerAvatar();
+      import("./Effects/manga/cover").then(avatar, avatar);
     }
   });
 }
