@@ -35,7 +35,7 @@ Every project has its own page, with its description, technical sheet and links.
 - [Payment Process Design](https://www.arthur-portfolio.dev/en/work/payment-page): A checkout page and cart inspired by JD Sport, with Stripe and PayPal.
 - [Eko](https://www.arthur-portfolio.dev/en/work/eko): An online shop with subscriptions (Stripe), a four-person school project.
 - [B.A Immobilier](https://www.arthur-portfolio.dev/en/work/ba-immobilier): My very first website: a fictional real-estate agency, built for the Baccalauréat.
-- [Portfolio](https://www.arthur-portfolio.dev/en/work/portfolio): The site you are browsing: React, GSAP and a 65,536-point cloud computed on the GPU.
+- [Portfolio](https://www.arthur-portfolio.dev/en/work/portfolio): The site you are browsing: React, GSAP and Three.js, in a manga style, with a 3D avatar and a dedicated world for every project.
 
 ### AI projects
 
