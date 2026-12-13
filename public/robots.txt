@@ -1,5 +1,7 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
+# https://contentsignals.org : indexation et réponses d'IA autorisées, pas d'entraînement de modèles
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Disallow:
 
 Sitemap: https://www.arthur-portfolio.dev/sitemap.xml

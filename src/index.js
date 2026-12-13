@@ -130,6 +130,10 @@ root.render(
 
 reportWebVitals();
 
+// Outils pour les agents IA du navigateur (WebMCP) : rien n'est téléchargé sans cette fonction
+const contexteAgent = document.modelContext || navigator.modelContext;
+if (contexteAgent?.registerTool) import("./Effects/webmcp").then(({ declarerOutils }) => declarerOutils(contexteAgent));
+
 // Refonte manga : effets « anime » (images d'impact, onomatopées, coups de titre), chargés à part, après le rendu
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const startAnime = () => import("./Effects/anime").then(({ startAnime: start }) => start());
