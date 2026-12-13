@@ -22,6 +22,9 @@ Lire d'abord : `MOTION.md` (sections « Pages projet et mondes » et « Hero en 
 ## Monde à scène (modèle des 23 mondes)
 Un monde = `Worlds/<id>/` : `scene.js` (`build(stage, { loop, frame, every, pointer, … })`, voir `Worlds/shared/scene.js`), `<id>.css` (polices, pose du titre en `cqw`, décor `.w-<abréviation>__*`), `Hero.js` d'une ligne (`SceneHero`), `fx.js` (effet de clic), `index.js` (exporte `Hero` et `fx`). Puis : `WORLDS`, `PALETTES`, `FONTS` dans `Worlds/config.js`, `MODULES` dans `Worlds/index.js`, `TRANSITIONS` dans `Worlds/transitions.js` (genre de la transition signature, voir `Effects/worldTransition.js`). Vérifier les transitions en dev avec `window.__navigateTo`, `__vtFreeze` / `__vtRelease`, `__vtSlow`, et les clics avec `__clickFx(x, y)`. Les titres réels des projets sont souvent plus longs que prévu (« Design d'un processus de paiement », « Articles Manager Next Js ») : toujours les regarder dans le navigateur.
 
+## Cap du plan motion v3 (2026-10-30)
+Les mondes vont passer du cadre 16:10 au plein écran, lot par lot : voir le skill `motion-recipes` et la mémoire `project_motion_v3_plan`. Quand un vrai rendu existe (clips de `public/clips`, vrai site), il prime sur sa réinterprétation vectorielle : la vidéo devient la matière et un shader traduit la mécanique du jeu. Vraies images uniquement, jamais celles d'un autre projet. Un nouvel effet s'ajoute à une scène qui plaît, il ne la remplace pas sans accord. Vrais modèles : dépôts GitHub de PoloBongo, avant toute modélisation. Depths Of Hue : l'auteur y était lead dev.
+
 ## Pièges déjà rencontrés
 - `postcss-calc` (build) échoue sur `calc()` mélangeant `cqw` ou `var()` et des nombres : faire le calcul en JS ou en pourcentages ; toujours finir par `CI=true npm run build`.
 - Dans le callback d'une View Transition, **jamais de `requestAnimationFrame`** (rendu suspendu, abandon après 4 s).
@@ -31,4 +34,24 @@ Un monde = `Worlds/<id>/` : `scene.js` (`build(stage, { loop, frame, every, poin
 - Cache ESLint du serveur de dev périmé : `rm node_modules/.cache/.eslintcache`, `touch` des fichiers, ou `npx eslint --no-cache`.
 
 ## Moodboard des 23 mondes
-`docs/moodboard-mondes.html` : données `WORLDS`, moteur, glyphes de transition, panneaux d'avis. Une scène = `SCENES.<id> = (stage, world) => { … }` (unités `cqw`, couleurs `var(--w0…--w4)`, `uiRow("SEC 01 / …")`, canvas via `loop(stage, draw)`), CSS `.s-<id>` inséré avant `/* @@WORLD-CSS */`, JS avant `/* @@SCENES */`. Publier avec l'outil Artifact après avoir chargé les skills `artifact-design` et `artifact-capabilities` (`capabilities: {db: {}}`), puis lire les avis avec `ArtifactData` (`list`, collection `verdicts`, un document par monde : `status` ok / revise / no, `note`).
+`docs/moodboard-mondes.html` : données `WORLDS`, moteur, glyphes de transition, panneaux d'avis. Une scène = `SCENES.<id> = (stage, world) => { … }` (unités `cqw`, couleurs `var(--w0…--w4)`, `uiRow("SEC 01 / …")`, canvas via `loop(stage, draw)`), CSS `.s-<id>` inséré avant `/* @@WORLD-CSS */`, JS avant `/* @@SCENES */`. Publier en suivant le skill `labo-motion` (`mcp__claude-artifacts__guide`, `publish_files`, `declare_capabilities` avec `{ db: {}, user: {} }`), puis lire les avis avec `db_list`, collection `verdicts`, un document par monde : `status` ok / revise / no, `note`.
+
+## Mondes sur vrai clip et covers 3D (état au 2026-11-09, branche `refonte-carte`)
+- `Worlds/shared/VideoHero.js` + `videoHero.glsl.js` (prélude : `uTex, uVid, uAsp, uT, uP, uVel, uM, uRes`, `cover()`, `noise`, `fbm`) : le clip est la matière, un fragment shader par monde. Props : `id, clip, frag, palette, fonts, hint, scroll, lit, uniforms(), setup({root,uniforms})→{frame,click,dispose}`. Un monde = `<nom>.glsl.js` + `Hero.js` (modèle `inventory/Hero.js`) + clé `Worlds.<nom>Hint` dans les 3 langues (insérées avant `ditherHint`, CRLF préservé). Replis : sans WebGL 2, mouvement réduit ou `saveData` → `SceneHero` d'origine.
+- Mondes faits : Shadow Scholar (lampe), Depths Of Hue (plongée), Spacial Race (gravité), Stay Soul (trame), Funfair (**cover = grande roue 3D**, plus de clip), Navy Bongo (mer), Météo (pluie), B.A Immobilier (plan), Au fil des images (corde), RATP (tableau à palettes), Inventaire (grille d'emplacements, `slots.glsl.js`), Attraction Flow (bulle-loupe, `bubble.glsl.js`, thème clair). Restent en scène décorative : Celtic, Articles Manager, Payment, Eko (clips = enregistrements d'écran d'applications web, mauvais candidats à un shader plein écran), Choco Blast, Angry Birds, UI UX Cooking, Portfolio (pas de clip).
+- Le clic d'un monde sur clip : `setup={() => ({ click(u, v, uniforms) { uniforms.uXxxT.value = uniforms.uT.value; … } })}` avec `uniforms={() => ({ uXxxX:{value:0.5}, … })}` ; `v` est vers le haut comme `uM`.
+- **Thème clair** (Attraction Flow) : ajouter dans le CSS du monde `.w-<id>-video .vh__poster { filter: none }`, un voile `.vh__pin::after` de la couleur du fond sous le texte, et assombrir `.vh__hint` et `.work-crumb__count` (contraste).
+- **Cover 3D** : voir le skill `unreal-to-web` (`Worlds/funfair/FerrisWheel.js`, `Hero.js` ne garde que `hasWebGL() ? <FerrisWheel/> : <SceneHero/>`). Un hero qui n'utilise pas `VideoHero` doit importer `../shared/videoHero.css`.
+- Validation : jamais plus d'un monde sans retour de l'utilisateur quand il est présent ; absent, il a autorisé le chaînage une fois (nuit du 2026-11-09) puis valide en bloc.
+
+## Règles d'une scène 3D (depuis le 2026-12-13)
+- Disponibilité : `webgl2Disponible()` seulement, jamais de contexte d'essai à soi ; il répond non sans accélération
+  graphique, donc prévoir la version fixe.
+- Avant la première image : `verifierShaders` + `preparerGPU` ; glTF compressé : `sommetsEnFlottants()` avant.
+- Au démontage : `renderer.dispose()` puis `rendreContexte(renderer)` (Chrome garde 16 contextes).
+- Un nettoyage d'effet React ne relit jamais une ref (elle est déjà vidée) : la relever dans le corps de l'effet.
+- Aucun caractère hors des polices du site. Nouvelle façon de dessiner sur l'accueil : son carré dans `chauffe.js`.
+
+## Ajouter un projet : ne pas oublier les agents
+`public/llms.txt` est la source du serveur MCP (`api/mcp.js`) et de la version Markdown de l'accueil. Y ajouter la ligne
+`- [Titre](https://www.arthur-portfolio.dev/en/work/<slug>): description` sous la bonne catégorie de « Project pages ».

@@ -23,3 +23,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .vercel
+
+# outils Claude Code : état de travail et données personnelles
+.claude/settings.local.json
+.claude/plan-board.json
+.claude/skills/motion-recipes/sources/avatar/

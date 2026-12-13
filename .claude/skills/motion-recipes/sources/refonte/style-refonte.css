@@ -1,0 +1,49 @@
+
+/* ---------- Refonte · l'arrivée (r1, r2) ---------- */
+.rf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rf-name { position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; gap: 8px; text-align: center; will-change: transform, opacity; opacity: 0; }
+.rf-name strong { font-weight: 800; font-size: clamp(44px, 9vw, 128px); line-height: 0.95; letter-spacing: -0.03em; font-stretch: 80%; }
+.rf-name .mono { color: var(--lime); }
+.rf-roles { color: var(--ink); font-size: clamp(14px, 1.5vw, 20px); }
+.rf-name em { font-style: normal; color: var(--muted); margin-top: 8px; }
+.rf-hello { position: absolute; left: clamp(20px, 5vw, 64px); top: 50%; margin-top: -90px; display: grid; gap: 10px; max-width: min(78%, 440px); opacity: 0; }
+.rf-hello strong { font-size: clamp(30px, 4vw, 54px); line-height: 1.02; font-weight: 800; letter-spacing: -0.02em; font-stretch: 85%; }
+.rf-hello span { font-size: clamp(16px, 1.5vw, 20px); color: var(--ink); }
+.rf-card { position: absolute; right: clamp(16px, 4vw, 56px); top: 16%; width: min(380px, 40%); display: grid; gap: 8px; padding: 18px 20px 20px; border-radius: 14px; background: rgba(10, 10, 15, 0.84); border: 1px solid var(--line); backdrop-filter: blur(8px); opacity: 0; transform: translateY(14px); transition: opacity 0.35s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.rf-card.big { opacity: 1; transform: none; }
+.rf-card .mono { color: var(--lime); }
+.rf-card b { font-size: clamp(22px, 2.4vw, 32px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+.rf-card .rf-text { color: var(--ink); font-size: 15px; line-height: 1.45; }
+.rf-card ul { display: grid; gap: 7px; margin-top: 2px; }
+.rf-card li { font-size: 14px; line-height: 1.35; padding-left: 11px; border-left: 2px solid var(--lime); color: var(--ink); }
+.rf-lead { position: absolute; left: 0; top: 0; overflow: visible; opacity: 0; transition: opacity 0.3s; }
+.rf-lead.on { opacity: 1; }
+.rf-lead line { stroke: var(--lime); stroke-width: 1.2; stroke-dasharray: 3 4; }
+.rf-lead circle { fill: none; stroke: var(--lime); stroke-width: 1.5; }
+.rf-tag { position: absolute; left: 0; top: 0; translate: -50% -100%; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: rgba(10, 10, 15, 0.8); font-size: 13px; font-weight: 700; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+.rf-tag.on { opacity: 0.85; pointer-events: auto; }
+.rf-tag.done::before { content: "✓ "; color: var(--lime); }
+.rf-region { position: absolute; left: 0; top: 0; translate: -50% -100%; display: grid; justify-items: center; gap: 4px; text-align: center; width: 220px; opacity: 0; }
+.rf-region b { font-size: clamp(26px, 3vw, 44px); font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: var(--c); font-stretch: 85%; }
+.rf-region span { font-size: 13px; color: var(--ink); line-height: 1.35; text-shadow: 0 1px 8px #0a0a0f; }
+.rf-region em { font-style: normal; color: var(--c); font-size: 10px; }
+.rf-head { position: absolute; left: 50%; top: 6%; display: grid; justify-items: center; gap: 4px; opacity: 0; }
+.rf-head strong { font-size: clamp(30px, 4vw, 56px); font-weight: 800; letter-spacing: -0.02em; font-stretch: 85%; }
+.rf-head .mono { color: var(--muted); }
+.rf-thread { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; width: min(640px, 86%); height: 40px; opacity: 0; }
+.rf-rail { position: absolute; left: 0; right: 0; top: 9px; height: 2px; background: var(--line); }
+.rf-rail i { position: absolute; inset: 0; background: var(--lime); transform-origin: 0 50%; transform: scaleX(0); }
+.rf-knot { position: absolute; top: 2px; width: 16px; height: 16px; translate: -50% 0; border-radius: 50%; border: 2px solid #6b6880; background: var(--bg); padding: 0; transition: background 0.25s, border-color 0.25s, scale 0.25s; }
+.rf-knot.done { border-color: var(--lime); background: var(--lime); }
+.rf-knot.cur { scale: 1.3; }
+.rf-knot span { position: absolute; top: 19px; left: 50%; translate: -50% 0; white-space: nowrap; font: 500 10px/1 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.rf-knot.cur span { color: var(--ink); }
+.rf-knot.rf-end { border-color: transparent; background: conic-gradient(#d9ff4a 0 33%, #63e6be 0 66%, #ff5fa8 0); }
+.rf.portrait .rf-card { left: 14px; right: 14px; width: auto; top: auto; bottom: 64px; }
+.rf.portrait .rf-knot:not(.cur) span { display: none; }
+.rf.portrait .rf-hello { top: auto; margin-top: 0; bottom: 70px; }
+.rf.portrait .rf-region { width: 150px; }
+.rf.portrait .rf-region span { display: none; }
+@media (prefers-reduced-motion: reduce) { .rf-card, .rf-tag, .rf-lead, .rf-knot { transition: none; } }
+.rf-here { position: absolute; left: 0; top: 0; translate: -50% -100%; padding: 5px 11px; border-radius: 999px; background: var(--lime); color: #0a0a0f; font: 700 13px/1 var(--ui); white-space: nowrap; opacity: 0; }
+.rf-face { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid var(--lime); }

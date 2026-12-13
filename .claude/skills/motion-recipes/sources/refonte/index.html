@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refonte « La carte » : l'arrivée</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="lab/style.css">
+</head>
+<body>
+<div class="app" id="app" data-view="plan">
+  <header class="bar">
+    <a class="mark" href="#plan" aria-label="Retour au plan">AB</a>
+    <nav class="tabs" aria-label="Vues">
+      <a href="#plan" data-tab="plan">Le plan</a>
+      <a href="#labo" data-tab="labo">Le laboratoire</a>
+    </nav>
+    <span class="mono count" id="count"></span>
+  </header>
+
+  <main class="plan" id="view-plan">
+    <div class="plan-in">
+      <header class="plan-top">
+        <p class="mono kick">Refonte « La carte » · étape 0 · 3 novembre 2026</p>
+        <h1>L'« À propos » entre <em>dans la carte</em></h1>
+        <p class="lede">Plus de section texte + photo à part : votre parcours est écrit le long du fil, sur la carte que le défilement pousse sous l'avatar. Au bout, le fil se divise et mène aux projets.</p>
+      </header>
+      <section>
+        <h2>Ce que vous voyez</h2>
+        <p><a class="fx" href="#r1">R1</a> à <a class="fx" href="#r2">R2</a> sont le même parcours, à la molette et dans les deux sens : le nom, la carte qui se soulève, Arthur qui en sort et vous salue, puis le fil. Seule la fin change : <a class="fx" href="#r1">R1</a> garde la page éclatée, l'attention et la manette du hero actuel comme repères des trois régions, <a class="fx" href="#r2">R2</a> ne garde que la carte, les couleurs et les noms.</p>
+      </section>
+      <section>
+        <h2>Le rôle du fil</h2>
+        <p>Il sert à trois choses. C'est Arthur qui le trace en avançant : il montre où l'on en est. Chaque nœud est une étape du parcours (lycée, Bachelor, travail en équipe, Master, basket), et les nœuds de la barre du bas y mènent directement. À la fin, il se divise en trois branches, Web, IA et Jeu vidéo : il devient la navigation vers les projets.</p>
+      </section>
+      <section>
+        <h2>Après vos avis du 3 novembre</h2>
+        <p>Les objets des régions sont penchés vers le haut, dans tous les bancs. Vous n'étiez pas convaincu par l'avatar : <a class="fx" href="#r3">R3</a> le remplace par votre vraie photo sur une carte d'identité qui sort du terrain (« la carte se soulève » prend un double sens), <a class="fx" href="#r4">R4</a> par un simple repère « Arthur est ici », la photo restant dans le texte de bienvenue. <a class="fx" href="#r1">R1</a> garde l'avatar pour comparer ; dans R4, l'avatar pourrait partir ailleurs, par exemple dans la section contact.</p>
+      </section>
+      <section>
+        <h2>L'avatar bouge</h2>
+        <p>Dans <a class="fx" href="#r1">R1</a>, il vit maintenant tout le long : il sort du sol avec un léger rebond en levant les yeux vers vous, respire, penche la tête au « Salut », regarde l'étape qui arrive puis vous quand sa carte s'ouvre, hoche la tête à chaque nœud franchi et penche dans le sens de la marche quand vous défilez. Il reste de face : la tête ne tourne que d'environ 17 degrés. Le visage ne bouge pas encore (ni clignement ni sourire) : ce sera l'étape suivante, si vous la voulez.</p>
+      </section>
+      <section>
+        <h2>Ce qui reste ouvert</h2>
+        <p>Rien n'a été modifié sur le site. Le texte vient de la section « À propos » actuelle ; « Paul-Louis Courier » et « G.Tech » sont encore à confirmer. Mesuré à 60 images par seconde sur votre Radeon RX 6600 ; ni téléphone réel, ni Firefox, ni Safari. Les bancs <a class="fx" href="#i1">I1</a>, <a class="fx" href="#a0">A0</a> et <a class="fx" href="#a3">A3</a> du premier prototype restent à la suite.</p>
+      </section>
+    </div>
+  </main>
+
+  <section class="labo" id="view-labo" aria-label="Laboratoire d'effets">
+    <nav class="rail" id="rail" aria-label="Effets"></nav>
+    <div class="bench">
+      <div class="stage" id="stage" data-gl="0">
+        <canvas id="gl" aria-hidden="true"></canvas>
+        <div class="layer" id="layer"></div>
+      </div>
+      <div class="scrubbar" id="scrubbar">
+        <button type="button" id="play" aria-pressed="true" aria-label="Lecture automatique"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="i-play" d="M3 1.8v8.4L10.2 6z"/><g class="i-pause"><rect x="2" y="1.5" width="2.8" height="9" rx=".6"/><rect x="7.2" y="1.5" width="2.8" height="9" rx=".6"/></g></svg></button>
+        <label class="mono" for="scrub">Défilement simulé</label>
+        <input type="range" id="scrub" min="0" max="1000" value="0">
+      </div>
+      <div class="cap">
+        <div class="cap-head">
+          <p class="mono" id="cap-id"></p>
+          <h2 id="cap-name"></h2>
+          <p class="cap-hint" id="cap-hint"></p>
+        </div>
+        <dl class="cap-facts">
+          <div><dt class="mono">Où</dt><dd id="cap-where"></dd></div>
+          <div><dt class="mono">Comment</dt><dd id="cap-how"></dd></div>
+          <div><dt class="mono">Coût</dt><dd id="cap-cost"></dd></div>
+        </dl>
+        <div class="cap-side">
+          <div class="verdict" id="verdict" role="group" aria-label="Votre avis sur cet effet">
+            <button type="button" data-status="ok" aria-pressed="false">Je prends</button>
+            <button type="button" data-status="revise" aria-pressed="false">À retravailler</button>
+            <button type="button" data-status="no" aria-pressed="false">Non</button>
+          </div>
+          <label class="mono" for="note">Votre remarque</label>
+          <input type="text" id="note" autocomplete="off" placeholder="Facultatif">
+          <details class="resume">
+            <summary class="mono">Ma sélection</summary>
+            <pre id="resume"></pre>
+            <button type="button" id="copy">Copier ma sélection</button>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="lab/main.js"></script>
+</body>
+</html>
