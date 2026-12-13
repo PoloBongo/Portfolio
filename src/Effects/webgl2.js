@@ -7,6 +7,8 @@
 //
 // Le fond du site (stage3d/createScene.js) crée son propre contexte WebGL 2 au démarrage, avant les mondes : s'il y
 // parvient, il le signale (signalerWebgl2) et aucun contexte d'essai n'est créé.
+import accelerationGraphique from "./acceleration";
+
 let disponible = null;
 
 export function signalerWebgl2() {
@@ -14,6 +16,8 @@ export function signalerWebgl2() {
 }
 
 export default function webgl2Disponible() {
+  // Calculée par le processeur, la 3D vaut absente
+  if (!accelerationGraphique()) return false;
   if (disponible === null) {
     try {
       const gl = document.createElement("canvas").getContext("webgl2");

@@ -3,6 +3,7 @@ import { subscribePerf } from "../perf";
 import { createInkfield } from "./inkfield";
 import { preparerGPU, rendreContexte, verifierShaders } from "./gpu";
 import { signalerWebgl2 } from "../webgl2";
+import accelerationGraphique from "../acceleration";
 
 // Scène 3D persistante du site (un seul canvas, jamais recréé pendant la navigation), derrière le contenu :
 // un fond de courbes de niveau (isolignes) teinté par la page ou le monde, sur toutes les pages. Les objets 3D de
@@ -16,6 +17,7 @@ const NEUTRAL = [1, 0.23, 0.12]; // le rouge du tome
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 export async function createScene({ host, onFrame, reduced = false }) {
+  if (!accelerationGraphique()) return null;
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   const canvas = document.createElement("canvas");
   canvas.className = "stage__canvas";

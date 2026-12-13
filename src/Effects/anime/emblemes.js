@@ -5,6 +5,7 @@
 // en faisant un tour ; quand la porte s'ouvre (clic), il fonce vers l'écran.
 import * as THREE from "three";
 import { preparerGPU, rendreContexte, verifierShaders } from "../stage3d/gpu";
+import accelerationGraphique from "../acceleration";
 
 const ENCRE = 0x101014;
 const COULEURS = { web: 0xd9ff4a, ai: 0x63e6be, game: 0xff5fa8 };
@@ -19,7 +20,7 @@ function degrade() {
 
 export function creerEmblemes(liste) {
   const portes = Array.from(liste.querySelectorAll(".mg-world"));
-  if (portes.length < 3) return () => {};
+  if (portes.length < 3 || !accelerationGraphique()) return () => {};
   const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let renderer;

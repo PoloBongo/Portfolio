@@ -1,0 +1,12 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://www.arthur-portfolio.dev/api/mcp",
+      "service-desc": [
+        { "href": "https://www.arthur-portfolio.dev/.well-known/mcp/server-card.json", "type": "application/json" }
+      ],
+      "service-doc": [{ "href": "https://www.arthur-portfolio.dev/docs/mcp.md", "type": "text/markdown" }],
+      "status": [{ "href": "https://www.arthur-portfolio.dev/api/health", "type": "application/json" }]
+    }
+  ]
+}

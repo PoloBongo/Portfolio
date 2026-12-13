@@ -15,6 +15,17 @@
         "web and AI developer portfolio with RAG and n8n projects",
         "how to contact Arthur BRU"
       ]
+    },
+    {
+      "identifier": "urn:air:arthur-portfolio.dev:server:portfolio",
+      "displayName": "Portfolio MCP server (read-only: profile and projects)",
+      "type": "application/mcp-server-card+json",
+      "url": "https://www.arthur-portfolio.dev/.well-known/mcp/server-card.json",
+      "representativeQueries": [
+        "list the AI projects of Arthur BRU",
+        "which projects use RAG or n8n",
+        "how to contact Arthur BRU"
+      ]
     }
   ]
 }

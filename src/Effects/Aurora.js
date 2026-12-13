@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "./motion";
 import { fieldState, subscribeTint } from "./fieldBus";
+import accelerationGraphique from "./acceleration";
 
 const VERTEX = `
 attribute vec2 aPos;
@@ -115,7 +116,9 @@ export default function Aurora({ className = "" }) {
       host.classList.add("aurora--fallback");
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
     };
-    if (!gl) {
+    // Sans accélération graphique : le dégradé de secours, comme sans WebGL (le test se fait sur ce contexte)
+    if (!gl || !accelerationGraphique(gl)) {
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
       secours();
       return undefined;
     }

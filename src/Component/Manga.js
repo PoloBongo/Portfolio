@@ -7,6 +7,7 @@ import { TLink } from "../Effects/PageTransition";
 import { prechargerAvatar } from "../precharge";
 import "@fontsource/dela-gothic-one/latin-400.css";
 import "../css/Manga.css";
+import accelerationGraphique from "../Effects/acceleration";
 
 // Étapes du parcours (mêmes textes que la carte : clés Carte.step.*)
 const STEP_KEYS = ["lycee", "bachelor", "equipe", "master", "basket"];
@@ -49,7 +50,8 @@ export default function Manga() {
   useEffect(() => {
     // L'avatar et ses animations se téléchargent tout de suite, en parallèle du module de la couverture (sinon en série).
     // À l'arrivée directe sur l'accueil, c'est déjà fait (src/precharge.js, dès le démarrage) : rien n'est demandé deux fois.
-    if (!prefersReducedMotion()) prechargerAvatar();
+    const fixe = prefersReducedMotion() || !accelerationGraphique();
+    if (!fixe) prechargerAvatar();
     const root = rootRef.current;
     const cover = coverRef.current;
     const host = hostRef.current;
@@ -61,7 +63,7 @@ export default function Manga() {
       if (!dead) cleanups.push(watchPaper(root));
     });
 
-    if (prefersReducedMotion()) {
+    if (fixe) {
       root.classList.add("is-still");
       return () => {
         dead = true;

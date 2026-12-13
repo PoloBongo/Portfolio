@@ -1,0 +1,15 @@
+{
+  "serverInfo": {
+    "name": "arthur-bru-portfolio",
+    "title": "Arthur BRU — Portfolio",
+    "version": "1.0.0"
+  },
+  "description": "Read-only access to the profile and projects of Arthur BRU, web and AI developer.",
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://www.arthur-portfolio.dev/api/mcp"
+  },
+  "capabilities": {
+    "tools": {}
+  }
+}

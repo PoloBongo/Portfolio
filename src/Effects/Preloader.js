@@ -6,6 +6,7 @@ import { compositeur, etapes, mouvement } from "./compositeur";
 import { announceBuild, introMode, releaseIntro } from "./intro";
 import { whenLoaded } from "./ready";
 import { isSoundOn, play } from "./sound";
+import accelerationGraphique from "./acceleration";
 
 // Les trois langues du site, puis le nom : le compteur de chargement les rythme
 const GREETINGS = ["Bonjour", "Hello", "Hola", "Arthur BRU"];
@@ -200,7 +201,7 @@ export default function Preloader() {
       // Chauffe des shaders (voir chauffe.js), à la première visite de l'accueil dans Chromium : quand le préchargeur ne
       // bouge presque plus (compteur vers 90 %, dernier mot posé), 0,3 s avant la pause, une fois l'affiche dessinée
       let chauffe = null;
-      if (chauffeUtile) tl.add(() => (chauffe = chauffer()), hold - 0.3);
+      if (chauffeUtile && accelerationGraphique()) tl.add(() => (chauffe = chauffer()), hold - 0.3);
 
       // Pause à 90 % tant que le chargement n'est pas terminé. Le chargement fini, la chauffe (voir chauffer() dans
       // chauffe.js) : attendue si elle a commencé ; lancée sans être attendue si l'affiche est chargée mais pas encore

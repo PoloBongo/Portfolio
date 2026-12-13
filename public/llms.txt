@@ -64,6 +64,10 @@ Every project has its own page, with its description, technical sheet and links.
 - [Stay Soul](https://www.arthur-portfolio.dev/en/work/stay-soul): A game made in 42 hours for a game jam (theme: Children's games).
 - [Choco Blast](https://www.arthur-portfolio.dev/en/work/choco-blast): My first game jam: 48 hours, theme Dynamic Contrast, art direction Chocolate.
 
+## For agents
+
+- [MCP server](https://www.arthur-portfolio.dev/docs/mcp.md): read-only access to the profile and projects, at https://www.arthur-portfolio.dev/api/mcp
+
 ## Elsewhere
 
 - [GitHub](https://github.com/PoloBongo)
