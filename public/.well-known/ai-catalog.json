@@ -1,0 +1,20 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Arthur BRU — Portfolio",
+    "identifier": "did:web:www.arthur-portfolio.dev"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:arthur-portfolio.dev:document:profile",
+      "displayName": "Profile and projects of Arthur BRU, web and AI developer",
+      "type": "text/markdown",
+      "url": "https://www.arthur-portfolio.dev/llms.txt",
+      "representativeQueries": [
+        "who is Arthur BRU",
+        "web and AI developer portfolio with RAG and n8n projects",
+        "how to contact Arthur BRU"
+      ]
+    }
+  ]
+}
