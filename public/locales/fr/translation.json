@@ -626,7 +626,7 @@
     "announce": "Texte copié dans le presse-papiers"
   },
   "Manga": {
-    "volume": "Tome 2026",
+    "volume": "Tome {{year}}",
     "genre": "Web · IA · Jeu vidéo",
     "scroll": "Défilez : l'histoire commence",
     "hi": "Salut !",

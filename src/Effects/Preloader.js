@@ -21,13 +21,13 @@ const BUILD = (() => {
 const logFor = (mode) => {
   if (mode === "short") {
     return [
-      { text: "init tome_2026", state: "", tone: "dim" },
+      { text: `init tome_${new Date().getFullYear()}`, state: "", tone: "dim" },
       { text: "ink /planches", state: "ok", tone: "ok" },
       { text: "ready", state: "go!", tone: "go" },
     ];
   }
   return [
-    { text: "init tome_2026", state: "", tone: "dim" },
+    { text: `init tome_${new Date().getFullYear()}`, state: "", tone: "dim" },
     { text: "ink /planches", state: "ok", tone: "ok" },
     { text: "apply screentones", state: "ok", tone: "ok" },
     { text: "load ink.field", state: "ok", tone: "ok", wait: true },
@@ -300,7 +300,7 @@ export default function Preloader() {
         <i className="preloader__corner hud__corner hud__corner--tr" />
         <i className="preloader__corner hud__corner hud__corner--bl" />
         <i className="preloader__corner hud__corner hud__corner--br" />
-        <span className="preloader__meta mono">Portfolio · Tome 2026</span>
+        <span className="preloader__meta mono">Portfolio · Tome {new Date().getFullYear()}</span>
         <span className="preloader__meta preloader__meta--right mono">Build {BUILD}</span>
         {/* sur le compositeur, une boîte par mot (même mise en page que la boîte unique dont GSAP change le texte) */}
         {(compositeur ? GREETINGS : GREETINGS.slice(0, 1)).map((word) => (

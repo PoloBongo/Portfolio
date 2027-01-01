@@ -111,7 +111,7 @@ export default function Carte() {
             <circle r="4" />
           </svg>
           <div ref={nameRef} className="carte__name">
-            <span className="mono">Portfolio · 2026</span>
+            <span className="mono">Portfolio · {new Date().getFullYear()}</span>
             <h1 id="carte-nom">Arthur BRU</h1>
             <p className="carte__roles">
               {t("Hero.roleWeb")} · {t("Hero.roleAI")} · {t("Hero.roleGame")}

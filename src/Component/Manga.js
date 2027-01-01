@@ -131,7 +131,7 @@ export default function Manga() {
           </p>
           <p className="mg-head mono">
             <span>Portfolio</span>
-            <span>{t("Manga.volume")}</span>
+            <span>{t("Manga.volume", { year: new Date().getFullYear() })}</span>
             <span>{t("Manga.genre")}</span>
           </p>
           <h1 id="mg-nom" className="mg-title">

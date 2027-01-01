@@ -630,7 +630,7 @@
     "announce": "Text copied to the clipboard"
   },
   "Manga": {
-    "volume": "Volume 2026",
+    "volume": "Volume {{year}}",
     "genre": "Web · AI · Games",
     "scroll": "Scroll: the story begins",
     "hi": "Hi!",

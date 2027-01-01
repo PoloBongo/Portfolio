@@ -631,7 +631,7 @@
     "announce": "Texto copiado al portapapeles"
   },
   "Manga": {
-    "volume": "Tomo 2026",
+    "volume": "Tomo {{year}}",
     "genre": "Web · IA · Videojuegos",
     "scroll": "Desplázate: empieza la historia",
     "hi": "¡Hola!",
